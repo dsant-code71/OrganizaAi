@@ -2,8 +2,8 @@
 
 .user-menu {
     position: fixed;
-    top: 20px;
-    right: 20px;
+    top: max(20px, env(safe-area-inset-top));
+    right: max(20px, env(safe-area-inset-right));
     z-index: 30;
     display: flex;
     align-items: center;
@@ -15,52 +15,7 @@
     box-shadow: var(--shadow);
 }
 
-.user-chip {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    padding-right: 4px;
-}
-
-.user-avatar {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--gradient-strong);
-    color: var(--accent-contrast);
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-}
-
-.user-info {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    line-height: 1.15;
-}
-
-.user-info strong {
-    overflow: hidden;
-    max-width: 150px;
-    font-size: 13px;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.user-info small {
-    overflow: hidden;
-    max-width: 150px;
-    color: var(--text-muted);
-    font-size: 11px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
+/* .user-chip / .user-avatar / .user-info vivem em base.css (compartilhados) */
 
 .user-link,
 .user-logout {
@@ -363,6 +318,8 @@
     }
 
     .sidebar-tools {
+        flex-direction: row;
+        align-items: center;
         margin: 0;
     }
 
@@ -410,14 +367,14 @@
     }
 
     body.has-sidebar {
-        padding-bottom: calc(80px + env(safe-area-inset-bottom));
+        padding-bottom: calc(88px + env(safe-area-inset-bottom));
     }
 }
 
 @media (max-width: 560px) {
     .user-menu {
-        top: 12px;
-        right: 12px;
+        top: max(12px, env(safe-area-inset-top));
+        right: max(12px, env(safe-area-inset-right));
         left: auto;
         justify-content: space-between;
     }

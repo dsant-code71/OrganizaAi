@@ -288,6 +288,55 @@ svg {
     letter-spacing: 0.04em;
 }
 
+/* Chip de usuário (compartilhado entre OrganizAI e EstudAI) */
+
+.user-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    padding-right: 0.25rem;
+}
+
+.user-avatar {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--gradient-strong);
+    color: var(--accent-contrast);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+}
+
+.user-info strong {
+    overflow: hidden;
+    max-width: 9.375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-info small {
+    overflow: hidden;
+    max-width: 9.375rem;
+    color: var(--text-muted);
+    font-size: 0.6875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* Botões */
 
 .btn,
@@ -427,8 +476,8 @@ svg {
 
 .theme-toggle-floating {
     position: fixed;
-    top: 20px;
-    right: 20px;
+    top: max(20px, env(safe-area-inset-top));
+    right: max(20px, env(safe-area-inset-right));
     z-index: 40;
     min-height: 40px;
     padding: 0 16px;
@@ -628,8 +677,8 @@ svg {
 
 .accent-floating {
     position: fixed;
-    top: 68px;
-    right: 20px;
+    top: calc(68px + env(safe-area-inset-top));
+    right: max(20px, env(safe-area-inset-right));
     z-index: 40;
 }
 
@@ -694,13 +743,13 @@ svg {
 
 @media (max-width: 560px) {
     .theme-toggle-floating {
-        top: 12px;
-        right: 12px;
+        top: max(12px, env(safe-area-inset-top));
+        right: max(12px, env(safe-area-inset-right));
     }
 
     .accent-floating {
-        top: 60px;
-        right: 12px;
+        top: calc(60px + env(safe-area-inset-top));
+        right: max(12px, env(safe-area-inset-right));
     }
 }
 
