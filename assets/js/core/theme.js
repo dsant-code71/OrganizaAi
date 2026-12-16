@@ -3,31 +3,25 @@
 
     var CHAVE = 'organizaai-tema';
     var CHAVE_COR = 'organizaai-cor-destaque';
-    var COR_PADRAO = '#0369a1';
-    var COR_PADRAO_ESCURA = '#7dd3fc';
+    var COR_PADRAO = '#2b3fe0';
+    var COR_PADRAO_ESCURA = '#a1b0fc';
     var VARIAVEIS_COR = [
         '--accent',
         '--accent-strong',
         '--accent-contrast',
         '--accent-text',
         '--accent-soft',
-        '--gradient',
-        '--gradient-strong',
-        '--gradient-text',
-        '--bg-glow-1',
-        '--bg-glow-2',
-        '--shadow-accent',
         '--focus-ring'
     ];
     var PRESETS_COR = [
-        { nome: 'Azul (padrão)', cor: '#0369a1' },
-        { nome: 'Índigo', cor: '#4f46e5' },
-        { nome: 'Roxo', cor: '#7c3aed' },
-        { nome: 'Rosa', cor: '#db2777' },
+        { nome: 'Azul caneta (padrão)', cor: '#2b3fe0' },
+        { nome: 'Azul-petróleo', cor: '#0369a1' },
+        { nome: 'Roxo', cor: '#7a2bd6' },
+        { nome: 'Rosa', cor: '#b3225f' },
         { nome: 'Vermelho', cor: '#dc2626' },
         { nome: 'Laranja', cor: '#ea580c' },
         { nome: 'Verde', cor: '#16a34a' },
-        { nome: 'Turquesa', cor: '#0d9488' }
+        { nome: 'Turquesa', cor: '#0b6b63' }
     ];
     var midia = window.matchMedia
         ? window.matchMedia('(prefers-color-scheme: dark)')
@@ -154,11 +148,6 @@
         return rgbParaHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
     }
 
-    function saturar(hex, delta) {
-        var hsl = rgbParaHsl(hexParaRgb(hex));
-        return hslParaHex(hsl.h, hsl.s + delta, hsl.l);
-    }
-
     function comAlfa(hex, alfa) {
         var rgb = hexParaRgb(hex);
         return 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', ' + alfa + ')';
@@ -184,15 +173,15 @@
 
     var CONTRASTE_ALVO = 5;
     var TEXTO_CLARO = '#ffffff';
-    var TEXTO_ESCURO = '#04121f';
+    var TEXTO_ESCURO = '#14151d';
 
     function contrasteCom(hex, texto) {
         return razaoContraste(luminancia(hex), luminancia(texto));
     }
 
     var SUPERFICIES = {
-        light: ['#f4f8fd', '#ffffff', '#eef5fc'],
-        dark: ['#050b16', '#0b1526', '#101f36']
+        light: ['#ffffff', '#f3f3f7'],
+        dark: ['#14151d', '#21222e']
     };
 
     function ajustarParaFundos(hex, fundos, alvo) {
@@ -290,51 +279,19 @@
             base = hslParaHex(hsl.h, Math.min(100, hsl.s + 6), 62);
         }
 
-        var hslBase = rgbParaHsl(hexParaRgb(base));
-        var limitar = function (valor) {
-            return Math.max(16, Math.min(82, valor));
-        };
-        var candidatos = [
-            hslParaHex(hslBase.h, hslBase.s, limitar(hslBase.l - (escuro ? 30 : 28))),
-            hslParaHex(hslBase.h, hslBase.s, limitar(hslBase.l - 14)),
-            base,
-            hslParaHex(hslBase.h, hslBase.s, limitar(hslBase.l + 18))
-        ];
-        var texto = escolherTexto(candidatos);
-        var ajustados = candidatos.map(function (item) {
-            return ajustarContraste(item, texto);
-        });
-        var baseAjustada = ajustarContraste(base, texto);
-        var forte = ajustarContraste(
-            hslParaHex(hslBase.h, hslBase.s, limitar(hslBase.l - (escuro ? 10 : 14))),
-            texto
-        );
-        var claro = ajustados[3];
-        var inicio = ajustados[0];
-        var meio = ajustados[1];
-        var fundos = SUPERFICIES[escuro ? 'dark' : 'light'];
-        var textoInicio = hslParaHex(hslBase.h, hslBase.s, limitar(hslBase.l - 18));
-        var textoBase = ajustarParaFundos(baseAjustada, fundos, 4.5);
-        var textoForte = ajustarParaFundos(forte, fundos, 4.5);
-        var textoClaro = ajustarParaFundos(claro, fundos, 4.5);
-        var textoGradInicio = ajustarParaFundos(textoInicio, fundos, 4.5);
+        var texto = escolherTexto([base]);
+        var destaque = ajustarContraste(base, texto);
+        var hslDestaque = rgbParaHsl(hexParaRgb(destaque));
+        // O tom forte (passar o mouse) se afasta da cor do texto para não perder contraste.
+        var forte = hslParaHex(hslDestaque.h, hslDestaque.s, hslDestaque.l + (texto === TEXTO_ESCURO ? 6 : -8));
 
         return {
-            '--accent': baseAjustada,
+            '--accent': destaque,
             '--accent-strong': forte,
             '--accent-contrast': texto,
-            '--accent-text': textoBase,
-            '--accent-soft': comAlfa(baseAjustada, escuro ? 0.12 : 0.1),
-            '--gradient': 'linear-gradient(45deg, ' + inicio + ' 0%, ' + meio + ' 30%, '
-                + baseAjustada + ' 60%, ' + claro + ' 100%)',
-            '--gradient-strong': 'linear-gradient(45deg, ' + inicio + ' 0%, ' + meio + ' 55%, '
-                + claro + ' 100%)',
-            '--gradient-text': 'linear-gradient(45deg, ' + textoGradInicio + ' 0%, '
-                + textoBase + ' 50%, ' + textoClaro + ' 100%)',
-            '--bg-glow-1': comAlfa(baseAjustada, escuro ? 0.12 : 0.14),
-            '--bg-glow-2': comAlfa(saturar(forte, 8), escuro ? 0.12 : 0.1),
-            '--shadow-accent': '0 6px 18px ' + comAlfa(forte, escuro ? 0.25 : 0.28),
-            '--focus-ring': '0 0 0 3px ' + comAlfa(baseAjustada, escuro ? 0.28 : 0.25)
+            '--accent-text': ajustarParaFundos(destaque, SUPERFICIES[escuro ? 'dark' : 'light'], 4.5),
+            '--accent-soft': comAlfa(destaque, escuro ? 0.16 : 0.1),
+            '--focus-ring': '0 0 0 3px ' + comAlfa(destaque, escuro ? 0.3 : 0.25)
         };
     }
 
