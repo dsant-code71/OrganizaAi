@@ -14,6 +14,7 @@ const CHAVES = {
   conversas: 'organizaai.estudai.visitante.v1',
   fixadas: 'organizaai.estudai.fixadas.v1',
   tarefas: 'organizaai.tarefas.visitante.v1',
+  listas: 'organizaai.listas.visitante.v1',
   tema: 'organizaai-tema',
   cor: 'organizaai-cor-destaque',
 };

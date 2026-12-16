@@ -26,6 +26,8 @@ Com `false`:
 
 - OrganizAI abre direto, sem tela de login.
 - Tarefas ficam em `organizaai.tarefas.visitante.v1` no `localStorage`.
+- As listas criadas ficam em `organizaai.listas.visitante.v1`; a lista aberta, em
+  `organizaai.lista-atual.v1`.
 - EstudAI abre direto e as conversas ficam em
   `organizaai.estudai.visitante.v1` no `localStorage`.
 - A cor dos detalhes é escolhida no círculo colorido ao lado do botão de tema
@@ -40,6 +42,8 @@ Com `false`:
 - EstudAI: cada resposta tem copiar/regenerar; mensagens enviadas podem ser
   editadas e reenviadas. Durante a geração, o botão de enviar vira parar. Em telas
   de toque, `Enter` quebra linha e só o botão envia.
+- OrganizAI: crie listas em **Nova lista** e alterne entre elas na barra lateral
+  (no celular, em **Listas**). "Minhas tarefas" é fixa e recebe os planos da IA.
 - OrganizAI: `Ctrl + Enter` adiciona a tarefa; remover, concluir ou limpar a
   lista mostra um aviso com **Desfazer**. O título mostra quantas faltam, e as
   concluídas descem para o fim da lista (só na tela; a ordem salva não muda).
@@ -83,7 +87,7 @@ assets/
   js/auth/auth.js                  Sessão, perfil, conta e logout
   js/auth/login.js                 Fluxo OAuth e redirecionamento
   js/todo/todolist.js              CRUD de tarefas (local ou Supabase)
-  js/todo/conversas.js             Conversas do EstudAI na barra lateral do OrganizAI
+  js/todo/listas.js                Listas de tarefas (criar, abrir, renomear, excluir)
   js/ia/ia.js                      Conversas locais/Supabase, streaming e Markdown
   js/ia/config.js                  Adaptador público da configuração
 ia/
@@ -95,6 +99,7 @@ supabase/
   migrations/0002_ai_chat.sql      Conversas/mensagens + trigger de perfil
   migrations/0003_remove_legacy.sql Limpeza de checklist/admin/CPF/papéis
   migrations/0004_chat_rate_limit.sql Limite de uso da função chat
+  migrations/0005_task_lists.sql   Listas de tarefas por usuário
   functions/chat/index.ts          Proxy autenticado para IA (Groq/Gemini/OpenRouter)
 docs/
   DOCUMENTACAO.md                  Documentação técnica atual

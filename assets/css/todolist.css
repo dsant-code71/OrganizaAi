@@ -1,5 +1,62 @@
 /* OrganizAI: lista de tarefas */
 
+.todo-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* Nome da lista aberta */
+
+.todo-topo {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 60px;
+    padding: 8px 24px;
+}
+
+.todo-topo p {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.todo-topo .so-celular {
+    display: none;
+}
+
+#listasTarefas {
+    margin-top: 0;
+}
+
+.lista-quantidade {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Alinha a quantidade da lista fixa, que não tem menu */
+.conversation-item:only-child {
+    padding-right: 52px;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .conversation-item:only-child {
+        padding-right: 56px;
+    }
+}
+
 .todo-container {
     flex: 1;
     min-width: 0;
@@ -15,7 +72,7 @@
     max-width: 768px;
     min-height: 100%;
     margin: 0 auto;
-    padding: 56px 24px 24px;
+    padding: 28px 24px 24px;
 }
 
 /* Resumo */
@@ -360,10 +417,6 @@
     outline-offset: -4px;
 }
 
-.todo-marca {
-    display: none;
-}
-
 @media (min-width: 821px) and (min-height: 521px) {
     .toast {
         position: fixed;
@@ -385,39 +438,19 @@
 /* Celular e tablet: topo enxuto, campo e aviso fixos acima da navegação */
 
 @media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
-    .todo-app .sidebar {
-        z-index: 30;
-        flex-direction: row;
-        align-items: center;
-        width: auto;
+    .todo-topo {
+        justify-content: flex-start;
+        min-height: 0;
         padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
-        border: 0;
     }
 
-    .todo-app :is(.btn-new, .conversations-list, .user-chip) {
-        display: none;
-    }
-
-    .todo-marca {
-        display: block;
+    .todo-topo p {
         flex: 1;
-        margin: 0;
         font-size: 1.125rem;
-        font-weight: 700;
     }
 
-    .todo-app .sidebar-footer {
-        margin: 0;
-        padding: 0;
-        border: 0;
-    }
-
-    .todo-app .accent-panel {
-        right: -46px;
-        top: calc(100% + 6px);
-        bottom: auto;
-        max-height: calc(100dvh - 110px);
-        overflow-y: auto;
+    .todo-topo .so-celular {
+        display: block;
     }
 
     .todo-coluna {
@@ -472,7 +505,7 @@
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
-    .todo-app .sidebar {
+    .todo-topo {
         padding-top: env(safe-area-inset-top);
     }
 

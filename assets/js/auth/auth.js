@@ -125,6 +125,7 @@
         }
 
         window.OrganizaTema.montarBotao(document.getElementById('themeSlot'));
+        window.OrganizaTema.montarBotao(document.getElementById('headerThemeSlot'));
         window.OrganizaTema.montarCor(document.getElementById('accentSlot'));
     }
 

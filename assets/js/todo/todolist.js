@@ -44,6 +44,7 @@ function normalizarTarefa(bruto) {
         concluida: bruto.concluida === true,
         prioridade: prioridadeDoBanco(bruto.prioridade),
         ordem: typeof bruto.ordem === 'number' ? bruto.ordem : 0,
+        listaId: bruto.listaId || bruto.list_id || undefined,
         criadoEm: bruto.created_at
             ? Date.parse(bruto.created_at)
             : (typeof bruto.criadoEm === 'number' ? bruto.criadoEm : Date.now())
@@ -143,9 +144,36 @@ function salvarTarefasLocais() {
     }
 }
 
+function tarefasDaLista(id) {
+    return tarefas.filter(function (tarefa) {
+        return window.OrganizaListas.daTarefa(tarefa) === id;
+    });
+}
+
+function tarefasAbertas() {
+    return tarefasDaLista(window.OrganizaListas.atual());
+}
+
+function contarTarefas(id) {
+    var daLista = tarefasDaLista(id);
+
+    return {
+        total: daLista.length,
+        pendentes: daLista.filter(function (tarefa) {
+            return !tarefa.concluida;
+        }).length
+    };
+}
+
+function colunasTarefa() {
+    return 'id, texto, concluida, prioridade, ordem, created_at' +
+        (window.OrganizaListas.disponivel() ? ', list_id' : '');
+}
+
 function atualizarContador() {
-    var total = tarefas.length;
-    var concluidas = tarefas.filter(function (tarefa) {
+    var abertas = tarefasAbertas();
+    var total = abertas.length;
+    var concluidas = abertas.filter(function (tarefa) {
         return tarefa.concluida;
     }).length;
     var pendentes = total - concluidas;
@@ -165,6 +193,7 @@ function atualizarContador() {
         : concluidas + ' de ' + total + ' concluídas';
     document.getElementById('progressoTarefas').style.setProperty('--feito', total ? concluidas / total : 0);
     document.querySelector('.todo-container').classList.toggle('is-vazia', total === 0);
+    window.OrganizaListas.atualizarContagens();
 
     var aviso = '';
 
@@ -409,6 +438,12 @@ function adicionarTarefaExistente(tarefa) {
                     botaoConcluir.setAttribute('aria-label', anterior ? 'Marcar como pendente' : 'Marcar como concluída');
                     botaoConcluir.setAttribute('aria-pressed', anterior ? 'true' : 'false');
                     botaoConcluir.setAttribute('title', anterior ? 'Marcar como pendente' : 'Marcar como concluída');
+
+                    // A lista pode ter sido trocada e redesenhada enquanto o aviso estava aberto.
+                    if (!novaTarefa.isConnected) {
+                        renderizarTarefas();
+                    }
+
                     filtrarTarefas(filtroAtual);
                     reordenarTarefas({ animar: true });
                     mostrarStatus('Ação desfeita.', 'success');
@@ -477,7 +512,7 @@ function adicionarTarefaExistente(tarefa) {
 function renderizarTarefas() {
     document.getElementById('listaTarefas').innerHTML = '';
 
-    ordenarPorPrioridade(tarefas).forEach(function (tarefa) {
+    ordenarPorPrioridade(tarefasAbertas()).forEach(function (tarefa) {
         adicionarTarefaExistente(tarefa);
     });
 
@@ -513,15 +548,18 @@ async function carregarTarefas() {
 
     if (!autenticacaoAtiva) {
         tarefas = lerTarefasLocais();
+        await window.OrganizaListas.carregar();
         renderizarTarefas();
         mostrarStatus('', '');
         return;
     }
 
     try {
+        await window.OrganizaListas.carregar();
+
         var resposta = await cliente
             .from('tasks')
-            .select('id, texto, concluida, prioridade, ordem, created_at')
+            .select(colunasTarefa())
             .order('ordem', { ascending: true })
             .order('created_at', { ascending: true });
 
@@ -542,6 +580,7 @@ async function adicionarTarefa() {
     var tarefaInput = document.getElementById('tarefaInput');
     var botaoAdicionar = document.getElementById('addBtn');
     var tarefaTexto = tarefaInput.value.trim();
+    var listaId = window.OrganizaListas.paraGravar();
 
     if (tarefaTexto === '') {
         mostrarStatus('Por favor, insira uma tarefa.', 'error');
@@ -561,6 +600,7 @@ async function adicionarTarefa() {
                 concluida: false,
                 prioridade: 'nenhuma',
                 ordem: ordem,
+                listaId: listaId,
                 criadoEm: Date.now()
             });
 
@@ -586,9 +626,11 @@ async function adicionarTarefa() {
                 texto: tarefaTexto,
                 concluida: false,
                 prioridade: 'nenhuma',
-                ordem: ordem
+                ordem: ordem,
+                // undefined fica fora do envio
+                list_id: listaId
             })
-            .select('id, texto, concluida, prioridade, ordem, created_at')
+            .select(colunasTarefa())
             .single();
 
         if (resposta.error) {
@@ -704,7 +746,8 @@ function linhaParaBanco(tarefa) {
         texto: tarefa.texto,
         concluida: tarefa.concluida === true,
         prioridade: prioridadeParaBanco(tarefa.prioridade),
-        ordem: tarefa.ordem
+        ordem: tarefa.ordem,
+        list_id: tarefa.listaId
     };
 }
 
@@ -739,10 +782,11 @@ async function restaurarTarefa(tarefa, indice) {
 
 async function restaurarLista(anteriores) {
     if (!autenticacaoAtiva) {
-        tarefas = anteriores.map(normalizarTarefa);
+        var restantes = tarefas;
+        tarefas = restantes.concat(anteriores.map(normalizarTarefa));
 
         if (!salvarTarefasLocais()) {
-            tarefas = [];
+            tarefas = restantes;
             mostrarStatus('Não foi possível desfazer.', 'error');
             return;
         }
@@ -755,7 +799,7 @@ async function restaurarLista(anteriores) {
             return;
         }
 
-        tarefas = anteriores.map(normalizarTarefa);
+        tarefas = tarefas.concat(anteriores.map(normalizarTarefa));
     }
 
     renderizarTarefas();
@@ -763,13 +807,17 @@ async function restaurarLista(anteriores) {
 }
 
 async function limparTarefas() {
-    var anteriores = tarefas.slice();
+    var todas = tarefas;
+    var anteriores = tarefasAbertas();
+    var restantes = todas.filter(function (tarefa) {
+        return anteriores.indexOf(tarefa) === -1;
+    });
 
     if (!autenticacaoAtiva) {
-        tarefas = [];
+        tarefas = restantes;
 
         if (!salvarTarefasLocais()) {
-            tarefas = anteriores;
+            tarefas = todas;
             return;
         }
 
@@ -790,13 +838,20 @@ async function limparTarefas() {
     mostrarStatus('Limpando lista...', 'info');
 
     try {
-        var resposta = await cliente.from('tasks').delete().eq('user_id', usuarioAtual.id);
+        var listaId = window.OrganizaListas.paraGravar();
+        var pedido = cliente.from('tasks').delete().eq('user_id', usuarioAtual.id);
+
+        if (window.OrganizaListas.disponivel()) {
+            pedido = listaId ? pedido.eq('list_id', listaId) : pedido.is('list_id', null);
+        }
+
+        var resposta = await pedido;
 
         if (resposta.error) {
             throw resposta.error;
         }
 
-        tarefas = [];
+        tarefas = restantes;
         renderizarTarefas();
         mostrarStatus('');
         mostrarToast('Lista limpa.', {
@@ -949,7 +1004,31 @@ async function iniciarTarefas() {
 
     montarControles();
     ligarEventos();
-    void window.OrganizaConversas.montar();
+    window.OrganizaListas.iniciar({
+        cliente: autenticacaoAtiva ? cliente : null,
+        usuario: usuarioAtual,
+        gerarId: gerarId,
+        contar: contarTarefas,
+        aoTrocar: function () {
+            filtroAtual = 'todas';
+            mostrarStatus('');
+            renderizarTarefas();
+        },
+        aoExcluir: function (id) {
+            fecharToast();
+            tarefas = tarefas.filter(function (tarefa) {
+                return tarefa.listaId !== id;
+            });
+
+            // Em modo autenticado, o banco já apagou as tarefas junto com a lista.
+            if (!autenticacaoAtiva) {
+                salvarTarefasLocais();
+            }
+
+            filtroAtual = 'todas';
+            renderizarTarefas();
+        }
+    });
 
     await carregarTarefas();
 }

@@ -726,7 +726,7 @@ function montarCardPlano(plano, estado) {
 
     if (estado.resultado.tipo === "ok") {
       const link = document.createElement("a");
-      link.href = "../index.html";
+      link.href = "/organizai#lista=padrao";
       link.textContent = "Ver tarefas";
       resultado.appendChild(link);
     }
@@ -765,7 +765,7 @@ function montarCardPlano(plano, estado) {
       const quantidade = await adicionarTarefasDoPlano(itens);
       estado.resultado = {
         tipo: "ok",
-        texto: `${quantidade} ${quantidade > 1 ? "tarefas adicionadas" : "tarefa adicionada"} à sua lista.`,
+        texto: `${quantidade} ${quantidade > 1 ? "tarefas adicionadas" : "tarefa adicionada"} em Minhas tarefas.`,
       };
     } catch (erro) {
       console.error("Não foi possível adicionar as tarefas do plano.", erro);
@@ -1122,28 +1122,6 @@ async function perfilAtivo(userId) {
   return data?.ativo === true;
 }
 
-// Atalhos vindos do OrganizAI: /ia/#conversas, /ia/#nova e /ia/#conversa=<id>.
-async function abrirDestinoDaUrl() {
-  const destino = window.location.hash.slice(1);
-  const id = destino.startsWith("conversa=") ? new URLSearchParams(destino).get("conversa") : null;
-
-  if (!id && destino !== "nova" && destino !== "conversas") {
-    return;
-  }
-
-  window.history.replaceState(null, "", window.location.pathname + window.location.search);
-
-  if (destino === "nova") {
-    await createConversation();
-  } else if (id) {
-    if (state.conversations.some((conversation) => conversation.id === id)) {
-      await selectConversation(id);
-    }
-  } else if (window.matchMedia(TELA_COMPACTA).matches) {
-    openSidebar();
-  }
-}
-
 async function applyGuestState() {
   closeSidebar();
   el.loginScreen.hidden = true;
@@ -1153,7 +1131,6 @@ async function applyGuestState() {
   el.userEmail.textContent = "Salvo neste navegador";
   el.logoutBtn.hidden = true;
   await loadConversations();
-  await abrirDestinoDaUrl();
 
   if (window.matchMedia("(min-width: 821px)").matches) {
     el.messageInput.focus();
@@ -1197,7 +1174,7 @@ async function applyAuthState() {
     el.userName.textContent = email || "Conta";
     el.userEmail.textContent = "Sessão ativa";
     el.logoutBtn.hidden = false;
-    loadConversations().then(abrirDestinoDaUrl).then(() => {
+    loadConversations().then(() => {
       if (window.matchMedia("(min-width: 821px)").matches) {
         el.messageInput.focus();
       }

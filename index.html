@@ -19,14 +19,19 @@
     <div id="authLoading" class="auth-loading" role="status" aria-live="polite">Carregando...</div>
 
     <div class="app todo-app">
-      <aside id="sidebar" class="sidebar" aria-label="Navegação e preferências">
+      <aside id="sidebar" class="sidebar" aria-label="Navegação e listas">
         <nav class="troca" aria-label="Módulos">
           <a href="/ia/"><i data-icon="message-square" aria-hidden="true"></i>EstudAI</a>
           <a href="/organizai" aria-current="page"><i data-icon="list-todo" aria-hidden="true"></i>OrganizAI</a>
         </nav>
-        <p class="todo-marca">OrganizAI</p>
-        <a class="btn-new" href="/ia/#nova"><i data-icon="plus" aria-hidden="true"></i>Nova conversa</a>
-        <nav id="conversationsList" class="conversations-list" aria-label="Conversas do EstudAI"></nav>
+        <div class="sidebar-header">
+          <h2 class="sidebar-title">Listas</h2>
+          <button id="novaListaBtn" type="button" class="btn-new">
+            <i data-icon="plus" aria-hidden="true"></i>
+            <span>Nova<span class="so-computador"> lista</span></span>
+          </button>
+        </div>
+        <nav id="listasTarefas" class="conversations-list" aria-label="Listas de tarefas"></nav>
         <div class="sidebar-footer">
           <div id="userMenu" class="user-menu" role="group" aria-label="Conta" hidden></div>
           <div id="accentSlot"></div>
@@ -34,52 +39,58 @@
         </div>
       </aside>
 
-      <main class="todo-container" aria-label="Lista de tarefas" hidden>
-        <div class="todo-coluna">
-          <div class="todo-resumo">
-            <h1 id="tituloTarefas">Suas tarefas</h1>
-            <div class="todo-progresso">
-              <div class="todo-trilho" aria-hidden="true"><span id="progressoTarefas"></span></div>
-              <div id="count" aria-live="polite"></div>
+      <div class="todo-main">
+        <header class="todo-topo">
+          <p id="nomeLista">Minhas tarefas</p>
+          <div id="headerThemeSlot" class="so-celular"></div>
+        </header>
+        <main class="todo-container" aria-label="Lista de tarefas" hidden>
+          <div class="todo-coluna">
+            <div class="todo-resumo">
+              <h1 id="tituloTarefas">Suas tarefas</h1>
+              <div class="todo-progresso">
+                <div class="todo-trilho" aria-hidden="true"><span id="progressoTarefas"></span></div>
+                <div id="count" aria-live="polite"></div>
+              </div>
             </div>
-          </div>
 
-          <div id="adicionarTarefa" class="todo-adicionar">
-            <div class="campo-pilula">
-              <input
-                type="text"
-                id="tarefaInput"
-                placeholder="Adicionar tarefa"
-                aria-label="Nova tarefa"
-                autocomplete="off"
-                enterkeyhint="done"
-              />
-              <button id="addBtn" type="button" class="btn-redondo" aria-label="Adicionar tarefa" title="Adicionar tarefa">
-                <i data-icon="plus" aria-hidden="true"></i>
-              </button>
+            <div id="adicionarTarefa" class="todo-adicionar">
+              <div class="campo-pilula">
+                <input
+                  type="text"
+                  id="tarefaInput"
+                  placeholder="Adicionar tarefa"
+                  aria-label="Nova tarefa"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                />
+                <button id="addBtn" type="button" class="btn-redondo" aria-label="Adicionar tarefa" title="Adicionar tarefa">
+                  <i data-icon="plus" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div id="statusTarefas" class="form-message" role="status" aria-live="polite"></div>
             </div>
-            <div id="statusTarefas" class="form-message" role="status" aria-live="polite"></div>
-          </div>
 
-          <div class="todo-barra">
-            <div id="divFiltros" role="group" aria-label="Filtrar tarefas"></div>
-            <div id="divLimpar"></div>
+            <div class="todo-barra">
+              <div id="divFiltros" role="group" aria-label="Filtrar tarefas"></div>
+              <div id="divLimpar"></div>
+            </div>
+            <ul id="listaTarefas"></ul>
           </div>
-          <ul id="listaTarefas"></ul>
-        </div>
-      </main>
+        </main>
+      </div>
 
       <nav class="barra-nav" aria-label="Principal">
-        <a href="/ia/#conversas"><span class="barra-nav-icone"><i data-icon="align-left" aria-hidden="true"></i></span>Conversas</a>
+        <button id="listasToggle" type="button" aria-controls="sidebar" aria-expanded="false"><span class="barra-nav-icone"><i data-icon="align-left" aria-hidden="true"></i></span>Listas</button>
         <a href="/ia/"><span class="barra-nav-icone"><i data-icon="message-square" aria-hidden="true"></i></span>Estudar</a>
-        <a href="/organizai" aria-current="page"><span class="barra-nav-icone"><i data-icon="list-todo" aria-hidden="true"></i></span>Tarefas</a>
+        <a id="navTarefas" href="/organizai" aria-current="page"><span class="barra-nav-icone"><i data-icon="list-todo" aria-hidden="true"></i></span>Tarefas</a>
       </nav>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
     <script src="/assets/js/core/supabase-config.js"></script>
     <script src="/assets/js/auth/auth.js"></script>
-    <script src="/assets/js/todo/conversas.js"></script>
+    <script src="/assets/js/todo/listas.js"></script>
     <script src="/assets/js/todo/todolist.js"></script>
   </body>
 </html>

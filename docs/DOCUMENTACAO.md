@@ -9,8 +9,8 @@ O OrganizAI é uma aplicação web estática com dois módulos:
 
 A URL raiz (`/`) redireciona para o EstudAI via `vercel.json`. O OrganizAI
 continua em `/index.html`, com o alias `/organizai`. No computador, a barra
-lateral alterna entre os módulos; no celular, a barra inferior tem Conversas,
-Estudar e Tarefas. O item atual leva `aria-current="page"`. A estrutura das duas
+lateral alterna entre os módulos; no celular, a barra inferior tem Estudar,
+Tarefas e, primeiro, Conversas (no EstudAI) ou Listas (no OrganizAI). O item atual leva `aria-current="page"`. A estrutura das duas
 fica em `assets/css/app.css`, e a troca ocorre em `max-width: 820px` ou com o
 celular deitado (mesmo valor de `TELA_COMPACTA` em `ia.js`).
 
@@ -53,7 +53,7 @@ assets/
   js/auth/auth.js
   js/auth/login.js
   js/todo/todolist.js
-  js/todo/conversas.js
+  js/todo/listas.js
   js/ia/ia.js
   js/ia/config.js
 ia/
@@ -64,6 +64,7 @@ supabase/
   migrations/0002_ai_chat.sql
   migrations/0003_remove_legacy.sql
   migrations/0004_chat_rate_limit.sql
+  migrations/0005_task_lists.sql
   functions/chat/index.ts
 docs/
   DOCUMENTACAO.md
@@ -211,6 +212,15 @@ Schema histórico com perfis, tarefas, checklist, máquinas, auditoria e papéis
   `security definer`, com `search_path = public` e contagem atômica por janela.
 - Revoga `execute` de `public` e concede apenas a `anon` e `authenticated`.
 
+### `0005_task_lists.sql`
+
+- Cria `task_lists`, com RLS por usuário.
+- Adiciona `tasks.list_id`. Nulo significa a lista fixa "Minhas tarefas". A chave
+  composta com `user_id` impede usar a lista de outra pessoa, e excluir a lista
+  apaga as tarefas dela.
+- Só é necessária no modo autenticado. Sem ela, o OrganizAI funciona com uma
+  lista só e esconde **Nova lista**.
+
 Em bancos novos, o schema legado é criado por `0001` e removido por `0003`.
 Em bancos existentes, `0003` aplica a limpeza.
 
@@ -225,9 +235,11 @@ Em bancos existentes, `0003` aplica a limpeza.
   aviso com **Desfazer** (reinsere a tarefa/lista no modo correspondente). O
   título mostra quantas faltam e a barra, as concluídas, que descem para o fim
   da lista só na exibição (`ordem` não muda).
-- `assets/js/todo/conversas.js`: lista as conversas na barra lateral, somente
-  leitura. Os links usam `/ia/#conversa=<id>`, `/ia/#nova` e `/ia/#conversas`,
-  tratados por `abrirDestinoDaUrl()` em `ia.js`.
+- `assets/js/todo/listas.js`: cria, abre, renomeia e exclui listas. No modo
+  visitante, elas ficam em `organizaai.listas.visitante.v1` e a tarefa guarda
+  `listaId`; sem esse campo (ou com uma lista que não existe mais), ela aparece
+  em "Minhas tarefas". `/organizai#lista=<id>` abre uma lista (o card de plano
+  usa `#lista=padrao`).
 - `assets/js/auth/auth.js`: valida a sessão e monta conta e preferências.
 - `assets/js/core/theme.js`: tema claro/escuro e cor dos detalhes persistidos em
   `localStorage` (`organizaai-tema` e `organizaai-cor-destaque`). A cor de
@@ -373,6 +385,7 @@ Modo visitante (atual):
 
 - [ ] OrganizAI abre direto, sem tela de login.
 - [ ] Tarefas persistem no `localStorage` após recarregar.
+- [ ] Criar, trocar, renomear e excluir listas funciona.
 - [ ] `npm test` passa.
 - [ ] Barra lateral (computador) e barra inferior (celular) alternam os módulos.
 - [ ] Tema claro/escuro funciona nas telas.

@@ -27,12 +27,14 @@ test('navegar entre os módulos no celular', async () => {
   await p.locator('.task-item').first().waitFor();
   assert.ok(p.url().endsWith('/organizai'));
 
-  await barra.getByRole('link', { name: 'Conversas' }).click();
-  await p.locator('.conversation-item', { hasText: 'Roma antiga' }).waitFor();
-  assert.equal(await p.locator('.chat-main').evaluate((el) => el.inert), true);
-  await barra.getByRole('link', { name: 'Estudar' }).click();
+  await barra.getByRole('button', { name: 'Listas' }).click();
+  await p.locator('.conversation-item', { hasText: 'Minhas tarefas' }).waitFor();
+  assert.equal(await p.locator('.todo-main').evaluate((el) => el.inert), true);
+  await barra.getByRole('link', { name: 'Tarefas' }).click();
   await p.locator('#sidebar').waitFor({ state: 'hidden' });
-  assert.equal(await p.locator('.chat-main').evaluate((el) => el.inert), false);
+  assert.equal(await p.locator('.todo-main').evaluate((el) => el.inert), false);
+  await barra.getByRole('link', { name: 'Estudar' }).click();
+  await p.locator('.chat-main').waitFor();
   assert.deepEqual(t.erros, []);
   await t.fechar();
 });
@@ -53,22 +55,6 @@ test('menu da conversa aparece inteiro em tela baixa', async () => {
     assert.ok(folga.every((valor) => valor >= -1), `menu cortado: ${folga}`);
     await p.keyboard.press('Escape');
   }
-  await t.fechar();
-});
-
-test('abrir e criar conversa a partir do OrganizAI no computador', async () => {
-  const t = await abrir('/organizai', { dados: dadosAntigos() });
-  const p = t.pagina;
-  await p.locator('.conversation-item', { hasText: 'Fotossíntese' }).click();
-  await p.locator('.bubble', { hasText: 'glicose' }).waitFor();
-  assert.equal(await p.locator('#chatTitle').innerText(), 'Fotossíntese');
-  assert.equal(new URL(p.url()).hash, '');
-
-  await p.locator('.troca').getByRole('link', { name: 'OrganizAI' }).click();
-  await p.getByRole('link', { name: 'Nova conversa' }).click();
-  await p.locator('#emptyState').waitFor();
-  assert.equal((await t.ler(CHAVES.conversas)).length, 3);
-  assert.deepEqual(t.erros, []);
   await t.fechar();
 });
 

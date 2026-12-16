@@ -222,7 +222,7 @@
   <div class="grid three">
     <div class="card"><h4>EstudAI</h4><p>Tire dúvidas, peça resumos, exercícios, planos e quizzes. As respostas aparecem em streaming e podem ser copiadas, editadas ou regeneradas.</p></div>
     <div class="card"><h4>OrganizAI</h4><p>Adicione, priorize, conclua e remova tarefas. Ações destrutivas podem ser desfeitas por alguns segundos.</p></div>
-    <div class="card"><h4>Navegação única</h4><p>No computador, a barra lateral alterna entre os módulos. No celular, a barra inferior leva a Conversas, Estudar e Tarefas.</p></div>
+    <div class="card"><h4>Navegação única</h4><p>No computador, a barra lateral alterna entre os módulos. No celular, a barra inferior leva a Estudar, Tarefas e às conversas ou listas.</p></div>
   </div>
   <h3>Endereços</h3>
   <table>
@@ -256,6 +256,7 @@
       <tr><td>Tarefas</td><td class="mono">organizaai.tarefas.visitante.v1</td></tr>
       <tr><td>Conversas e mensagens</td><td class="mono">organizaai.estudai.visitante.v1</td></tr>
       <tr><td>Conversas fixadas</td><td class="mono">organizaai.estudai.fixadas.v1</td></tr>
+      <tr><td>Listas de tarefas</td><td class="mono">organizaai.listas.visitante.v1</td></tr>
       <tr><td>Tema</td><td class="mono">organizaai-tema</td></tr>
       <tr><td>Cor de destaque</td><td class="mono">organizaai-cor-destaque</td></tr>
     </tbody>
@@ -289,8 +290,8 @@
   <h2>Trocar de módulo</h2>
   <ul>
     <li>No computador, use <strong>EstudAI</strong> e <strong>OrganizAI</strong> no alto da barra lateral. O módulo atual fica em amarelo.</li>
-    <li>No OrganizAI, a barra lateral também lista suas conversas: clique em uma para abri-la no EstudAI, ou em <strong>Nova conversa</strong>.</li>
-    <li>No celular, a barra inferior tem <strong>Conversas</strong>, <strong>Estudar</strong> e <strong>Tarefas</strong>.</li>
+    <li>Abaixo, a barra lateral mostra as conversas no EstudAI e as listas de tarefas no OrganizAI.</li>
+    <li>No celular, a barra inferior tem <strong>Estudar</strong> e <strong>Tarefas</strong>. O primeiro botão é <strong>Conversas</strong> no EstudAI e <strong>Listas</strong> no OrganizAI.</li>
   </ul>
   <h2>Tela do EstudAI</h2>
   <table>
@@ -305,7 +306,8 @@
   </table>
   <h2>Tela do OrganizAI</h2>
   <ul>
-    <li>Título com quantas tarefas faltam e barra de progresso.</li>
+    <li>Barra lateral (no celular, tela Listas) com as listas e quantas tarefas faltam em cada uma.</li>
+    <li>Nome da lista aberta e título com quantas tarefas faltam e barra de progresso.</li>
     <li>Campo “Adicionar tarefa” com o botão +. No celular, ele fica embaixo da tela.</li>
     <li>Filtros, lista e botão de limpar lista.</li>
   </ul>
@@ -406,7 +408,7 @@ fração: a/b</div>
     <li>Marque os tópicos que deseja transformar em tarefas.</li>
     <li>Ajuste a prioridade de cada tópico: alta, média, baixa ou nenhuma.</li>
     <li>Clique em <strong>Adicionar N tarefas</strong>.</li>
-    <li>Clique em <strong>Ver tarefas</strong> para abrir a lista no OrganizAI.</li>
+    <li>Clique em <strong>Ver tarefas</strong> para abri-las em Minhas tarefas, no OrganizAI.</li>
   </ol>
   <div class="callout ok">
     <strong>Destino das tarefas.</strong> No modo visitante, elas entram em
@@ -460,6 +462,13 @@ fração: a/b</div>
 <section class="section" id="m8">
   <div class="chapter-no">08 · OrganizAI</div>
   <h1>Lista de tarefas</h1>
+  <h2>Usar várias listas</h2>
+  <ul>
+    <li><strong>Minhas tarefas</strong> é a lista fixa. Ela guarda as tarefas antigas e as que vêm dos planos do EstudAI.</li>
+    <li>Para criar outra, clique em <strong>Nova lista</strong>, digite o nome e pressione <span class="kbd">Enter</span>. No celular, toque em Listas e depois em Nova.</li>
+    <li>Clique no nome de uma lista para abri-la. As tarefas novas entram na lista aberta.</li>
+    <li>O menu “...” de cada lista permite renomear ou excluir. Excluir apaga também as tarefas dela, pede confirmação e não pode ser desfeito.</li>
+  </ul>
   <h2>Adicionar tarefa</h2>
   <ol class="steps">
     <li>Abra o OrganizAI na barra lateral ou, no celular, toque em Tarefas.</li>
@@ -479,7 +488,7 @@ fração: a/b</div>
       <tr><td>Concluir</td><td>Caixa à esquerda da tarefa</td><td>Sim, pelo aviso temporário</td></tr>
       <tr><td>Marcar como pendente</td><td>A mesma caixa, já marcada</td><td>Sim</td></tr>
       <tr><td>Remover</td><td>Botão de lixo na tarefa</td><td>Sim</td></tr>
-      <tr><td>Limpar lista</td><td>Botão ao lado dos filtros; no celular, abaixo da lista</td><td>Sim, restaura a lista anterior</td></tr>
+      <tr><td>Limpar lista</td><td>Botão ao lado dos filtros; no celular, abaixo da lista</td><td>Sim. Limpa só a lista aberta</td></tr>
     </tbody>
   </table>
   <p>
@@ -499,8 +508,8 @@ fração: a/b</div>
   <div class="chapter-no">09 · Preferências</div>
   <h1>Tema, cor e preferências</h1>
   <p>
-    No computador, a cor e o tema ficam no rodapé da barra lateral. No celular, ficam no alto do
-    OrganizAI e no rodapé da tela Conversas. As escolhas são salvas no navegador.
+    No computador, a cor e o tema ficam no rodapé da barra lateral. No celular, o tema fica no
+    alto da tela, e os dois ficam no rodapé da tela Listas ou Conversas. As escolhas são salvas no navegador.
   </p>
   <h2>Tema claro e escuro</h2>
   <ul>
@@ -542,8 +551,8 @@ fração: a/b</div>
       <tr><td><span class="kbd">Shift</span> + <span class="kbd">Enter</span></td><td>Campo de mensagem</td><td>Insere quebra de linha</td></tr>
       <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></td><td>Edição de mensagem</td><td>Salva e reenvia</td></tr>
       <tr><td><span class="kbd">Esc</span></td><td>Edição de mensagem</td><td>Cancela a edição</td></tr>
-      <tr><td><span class="kbd">Esc</span></td><td>Menu de opções e tela Conversas</td><td>Fecha</td></tr>
-      <tr><td><span class="kbd">↑</span> / <span class="kbd">↓</span></td><td>Menu de opções da conversa</td><td>Navega pelas opções</td></tr>
+      <tr><td><span class="kbd">Esc</span></td><td>Menu de opções e telas Conversas e Listas</td><td>Fecha</td></tr>
+      <tr><td><span class="kbd">↑</span> / <span class="kbd">↓</span></td><td>Menu de opções da conversa ou lista</td><td>Navega pelas opções</td></tr>
     </tbody>
   </table>
   <p class="small">No macOS, use ⌘ onde o atalho indica Ctrl.</p>

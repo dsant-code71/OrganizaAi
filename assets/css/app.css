@@ -303,6 +303,144 @@
     color: var(--text-muted);
 }
 
+/* Menu de cada conversa ou lista */
+
+.sidebar-header {
+    flex: none;
+}
+
+.sidebar-header .btn-new {
+    width: 100%;
+}
+
+.conversation-options {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+}
+
+.conversation-options:hover,
+.conversation-options[aria-expanded="true"] {
+    color: var(--text);
+}
+
+.conversation-options .lucide {
+    width: 20px;
+    height: 20px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .conversation-row:not(:hover, :focus-within) .conversation-options {
+        opacity: 0;
+    }
+}
+
+.conversation-menu {
+    position: absolute;
+    top: calc(100% - 2px);
+    right: 4px;
+    z-index: 20;
+    min-width: 210px;
+    padding: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+}
+
+.conversation-menu.is-upward {
+    top: auto;
+    bottom: calc(100% - 2px);
+}
+
+.conversation-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 500;
+    text-align: left;
+}
+
+.conversation-menu-item:is(:hover, :focus-visible) {
+    background: var(--surface-2);
+}
+
+.conversation-menu-item .lucide {
+    width: 18px;
+    height: 18px;
+}
+
+.conversation-menu-item.is-danger {
+    color: var(--danger);
+}
+
+.conversation-menu-confirm {
+    margin: 6px 6px 10px;
+    font-weight: 600;
+}
+
+.conversation-menu-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.conversation-menu-btn {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 10px;
+    background: var(--surface-2);
+    border: 0;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.conversation-menu-btn:hover {
+    background: var(--surface-3);
+}
+
+.conversation-menu-btn.is-danger {
+    background: var(--danger);
+    color: var(--bg);
+}
+
+.conversation-edit-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 46px;
+    padding: 0 12px;
+    background: var(--bg);
+    border: 1.5px solid var(--accent);
+    border-radius: var(--radius-sm);
+    outline: 0;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.conversation-aviso {
+    margin: 8px 0 0;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .conversation-options {
+        width: 44px;
+    }
+}
+
 /* Conta e preferências */
 
 .sidebar-footer {
@@ -372,6 +510,55 @@
         display: none;
     }
 
+    /* Conversas e listas ocupam a tela acima da barra inferior */
+    .sidebar {
+        position: absolute;
+        inset: 0 0 calc(var(--altura-nav) + env(safe-area-inset-bottom));
+        z-index: 40;
+        width: auto;
+        padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+        border: 0;
+        opacity: 0;
+        transition: opacity var(--transition), visibility var(--transition);
+        visibility: hidden;
+    }
+
+    .sidebar.is-open {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .sidebar-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-left: 8px;
+    }
+
+    .sidebar-title {
+        display: block;
+        flex: 1;
+        margin: 0;
+        font-size: 2.125rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+    }
+
+    .sidebar-header .btn-new {
+        width: auto;
+        padding: 0 18px 0 14px;
+        border-radius: var(--radius-pill);
+    }
+
+    .so-computador {
+        display: none;
+    }
+
+    .sidebar-footer {
+        padding: 8px 0 8px 8px;
+    }
+
     .barra-nav {
         z-index: 45;
         display: flex;
@@ -433,6 +620,12 @@
     }
 }
 
+@media (max-width: 360px) {
+    .sidebar-title {
+        font-size: 1.75rem;
+    }
+}
+
 /* Celular deitado: a barra perde altura e mostra ícone e nome lado a lado */
 
 @media (max-height: 520px) and (orientation: landscape) {
@@ -447,5 +640,22 @@
 
     .barra-nav-icone {
         padding: 3px 10px;
+    }
+
+    .sidebar {
+        gap: 6px;
+        padding-top: max(6px, env(safe-area-inset-top));
+    }
+
+    .sidebar-title {
+        font-size: 1.5rem;
+    }
+
+    .sidebar-footer {
+        padding: 2px 0 2px 8px;
+    }
+
+    .user-info small {
+        display: none;
     }
 }
