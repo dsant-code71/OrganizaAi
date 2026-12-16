@@ -547,7 +547,7 @@ li.task-item.completed .remove-btn:hover {
     background: var(--surface-2);
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-pill);
-    color: var(--accent);
+    color: var(--accent-text);
     font: inherit;
     font-size: 12px;
     font-weight: 700;

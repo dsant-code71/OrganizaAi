@@ -16,6 +16,7 @@ const el = {
   loginAccentSlot: document.getElementById("loginAccentSlot"),
   sidebar: document.getElementById("sidebar"),
   sidebarToggle: document.getElementById("sidebarToggle"),
+  sidebarClose: document.getElementById("sidebarClose"),
   sidebarBackdrop: document.getElementById("sidebarBackdrop"),
   conversationsList: document.getElementById("conversationsList"),
   newConversationBtn: document.getElementById("newConversationBtn"),
@@ -2619,6 +2620,7 @@ function bindEvents() {
   });
 
   el.sidebarToggle.addEventListener("click", openSidebar);
+  el.sidebarClose?.addEventListener("click", () => closeSidebar(true));
   el.sidebarBackdrop.addEventListener("click", () => closeSidebar(true));
 
   el.conversationsList.addEventListener("keydown", (event) => {

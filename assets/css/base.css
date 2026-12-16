@@ -10,10 +10,11 @@
     --text: #102a43;
     --text-muted: #5b7189;
     --text-subtle: #7b90a6;
-    --accent: #0284c7;
-    --accent-strong: #0369a1;
+    --accent: #0369a1;
+    --accent-strong: #075985;
     --accent-contrast: #ffffff;
-    --accent-soft: rgba(2, 132, 199, 0.1);
+    --accent-text: #0369a1;
+    --accent-soft: rgba(3, 105, 161, 0.1);
     --danger: #dc2626;
     --danger-soft: #fef2f2;
     --success: #16a34a;
@@ -26,9 +27,9 @@
     --priority-baixa: #16a34a;
     --bg-glow-1: rgba(37, 99, 235, 0.14);
     --bg-glow-2: rgba(14, 165, 233, 0.1);
-    --gradient: linear-gradient(45deg, #0b3b8f 0%, #1d4ed8 30%, #0284c7 60%, #38bdf8 100%);
-    --gradient-strong: linear-gradient(45deg, #1e40af 0%, #0369a1 55%, #38bdf8 100%);
-    --gradient-text: linear-gradient(45deg, #1d4ed8 0%, #0284c7 50%, #38bdf8 100%);
+    --gradient: linear-gradient(45deg, #0b3b8f 0%, #1d4ed8 30%, #075985 60%, #0369a1 100%);
+    --gradient-strong: linear-gradient(45deg, #0b3b8f 0%, #1d4ed8 55%, #0369a1 100%);
+    --gradient-text: linear-gradient(45deg, #1d4ed8 0%, #0369a1 50%, #075985 100%);
     --radius-lg: 24px;
     --radius-md: 16px;
     --radius-sm: 12px;
@@ -37,14 +38,14 @@
     --shadow-xs: 0 1px 2px rgba(15, 42, 67, 0.06);
     --shadow: 0 8px 30px rgba(15, 42, 67, 0.08);
     --shadow-hover: 0 10px 24px rgba(15, 42, 67, 0.12);
-    --shadow-accent: 0 6px 18px rgba(37, 99, 235, 0.28);
-    --focus-ring: 0 0 0 3px rgba(2, 132, 199, 0.25);
+    --shadow-accent: 0 6px 18px rgba(3, 105, 161, 0.28);
+    --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.25);
     --transition: 0.2s ease;
     --sidebar-column: 317px;
     --header-nudge: 40px;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
     :root {
         --sidebar-column: min(320px, 82vw);
     }
@@ -68,10 +69,14 @@
     --text: #e6f0ff;
     --text-muted: #93a9c6;
     --text-subtle: #7188a6;
-    --accent: #38bdf8;
-    --accent-strong: #0ea5e9;
+    --accent: #7dd3fc;
+    --accent-strong: #38bdf8;
     --accent-contrast: #04121f;
-    --accent-soft: rgba(56, 189, 248, 0.12);
+    --accent-text: #7dd3fc;
+    --accent-soft: rgba(125, 211, 252, 0.12);
+    --gradient: linear-gradient(45deg, #7dd3fc 0%, #38bdf8 30%, #7dd3fc 60%, #bae6fd 100%);
+    --gradient-strong: linear-gradient(45deg, #7dd3fc 0%, #38bdf8 55%, #bae6fd 100%);
+    --gradient-text: linear-gradient(45deg, #7dd3fc 0%, #bae6fd 50%, #e0f2fe 100%);
     --danger: #f87171;
     --danger-soft: rgba(248, 113, 113, 0.12);
     --success: #34d399;
@@ -87,8 +92,8 @@
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
     --shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.6);
-    --shadow-accent: 0 6px 18px rgba(56, 189, 248, 0.25);
-    --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.28);
+    --shadow-accent: 0 6px 18px rgba(125, 211, 252, 0.25);
+    --focus-ring: 0 0 0 3px rgba(125, 211, 252, 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -103,10 +108,13 @@
         --text: #e6f0ff;
         --text-muted: #93a9c6;
         --text-subtle: #7188a6;
-        --accent: #38bdf8;
-        --accent-strong: #0ea5e9;
+        --accent: #7dd3fc;
+        --accent-strong: #38bdf8;
         --accent-contrast: #04121f;
-        --accent-soft: rgba(56, 189, 248, 0.12);
+        --accent-soft: rgba(125, 211, 252, 0.12);
+        --gradient: linear-gradient(45deg, #7dd3fc 0%, #38bdf8 30%, #7dd3fc 60%, #bae6fd 100%);
+        --gradient-strong: linear-gradient(45deg, #7dd3fc 0%, #38bdf8 55%, #bae6fd 100%);
+        --gradient-text: linear-gradient(45deg, #7dd3fc 0%, #bae6fd 50%, #e0f2fe 100%);
         --danger: #f87171;
         --danger-soft: rgba(248, 113, 113, 0.12);
         --success: #34d399;
@@ -122,8 +130,8 @@
         --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
         --shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
         --shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.6);
-        --shadow-accent: 0 6px 18px rgba(56, 189, 248, 0.25);
-        --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.28);
+        --shadow-accent: 0 6px 18px rgba(125, 211, 252, 0.25);
+        --focus-ring: 0 0 0 3px rgba(125, 211, 252, 0.28);
     }
 }
 
@@ -164,7 +172,7 @@ body {
 }
 
 a {
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 button,
@@ -798,7 +806,7 @@ svg {
     background: var(--surface-2);
     border-color: var(--accent);
     box-shadow: var(--shadow-hover);
-    color: var(--accent);
+    color: var(--accent-text);
     transform: translateY(-1px);
 }
 
@@ -919,7 +927,7 @@ svg {
 
 .app-menu-arrow {
     margin-left: auto;
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: 18px;
     line-height: 1;
 }
