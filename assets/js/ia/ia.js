@@ -1721,6 +1721,10 @@ async function selectConversation(id) {
   renderMessages(data ?? []);
 }
 
+function semTitulo(conversationId) {
+  return state.conversations.find((c) => c.id === conversationId)?.title === "Nova conversa";
+}
+
 async function aplicarTitulo(conversationId, title) {
   const conversation = state.conversations.find((c) => c.id === conversationId);
   if (!conversation || !title.trim()) {
@@ -1728,7 +1732,11 @@ async function aplicarTitulo(conversationId, title) {
   }
 
   conversation.title = title.trim();
-  el.chatTitle.textContent = conversation.title;
+
+  if (state.currentId === conversationId) {
+    el.chatTitle.textContent = conversation.title;
+  }
+
   anunciar("Título da conversa atualizado.");
 
   if (!AUTH_ENABLED) {
@@ -2161,7 +2169,7 @@ function appendError(text, onRetry) {
   return row;
 }
 
-async function runAssistantReply(conversationId, text, isRetry = false, needsTitle = false) {
+async function runAssistantReply(conversationId, text, isRetry = false) {
   let typingRow = appendTyping();
   let assistantBubble = null;
   let accumulated = "";
@@ -2254,9 +2262,12 @@ async function runAssistantReply(conversationId, text, isRetry = false, needsTit
         truncationReason = reason;
       },
       onTitle: (titulo) => {
-        aplicarTitulo(conversationId, titulo);
+        // Um título escrito pelo aluno durante a resposta tem preferência.
+        if (semTitulo(conversationId)) {
+          aplicarTitulo(conversationId, titulo);
+        }
       },
-    }, isRetry, needsTitle);
+    }, isRetry);
 
     finalizeSegment();
     removeTyping();
@@ -2364,13 +2375,6 @@ async function enviarMensagem(texto, { recarregar = true } = {}) {
     }
   }
 
-  const conversaAtual = state.conversations.find((item) => item.id === conversationId);
-  const precisaTitulo = Boolean(
-    conversaAtual
-    && conversaAtual.title === "Nova conversa"
-    && !(conversaAtual.messages ?? []).some((mensagem) => mensagem.role === "assistant"),
-  );
-
   let indiceUsuario = null;
 
   if (!AUTH_ENABLED) {
@@ -2384,7 +2388,7 @@ async function enviarMensagem(texto, { recarregar = true } = {}) {
   appendMessage("user", text, AUTH_ENABLED ? null : indiceUsuario);
 
   try {
-    await runAssistantReply(conversationId, text, false, precisaTitulo);
+    await runAssistantReply(conversationId, text);
   } finally {
     state.abortController = null;
     setSending(false);
@@ -2437,13 +2441,13 @@ function limitarHistorico(historico, orcamento) {
   return recentes;
 }
 
-async function streamReply(conversationId, content, handlers = {}, isRetry = false, needsTitle = false) {
+async function streamReply(conversationId, content, handlers = {}, isRetry = false) {
   const { onDelta, onSegmentStart, onSegmentEnd, onTruncated, onTitle } = handlers;
   const headers = {
     "Content-Type": "application/json",
     apikey: SUPABASE_ANON_KEY,
   };
-  const body = { conversationId, content, retry: isRetry, needsTitle };
+  const body = { conversationId, content, retry: isRetry, needsTitle: semTitulo(conversationId) };
 
   if (AUTH_ENABLED) {
     headers.Authorization = `Bearer ${state.session.access_token}`;

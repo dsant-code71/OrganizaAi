@@ -39,6 +39,8 @@ Com `false`:
 
 - EstudAI: busque conversas por título (e por conteúdo no modo visitante), fixe
   conversas no topo e navegue pelo menu de opções com as setas do teclado.
+- EstudAI: a IA dá título à conversa pelo assunto da primeira mensagem, sem
+  copiá-la. Um título escrito por você nunca é trocado.
 - EstudAI: cada resposta tem copiar/regenerar; mensagens enviadas podem ser
   editadas e reenviadas. Durante a geração, o botão de enviar vira parar. Em telas
   de toque, `Enter` quebra linha e só o botão envia.
@@ -101,6 +103,7 @@ supabase/
   migrations/0004_chat_rate_limit.sql Limite de uso da função chat
   migrations/0005_task_lists.sql   Listas de tarefas por usuário
   functions/chat/index.ts          Proxy autenticado para IA (Groq/Gemini/OpenRouter)
+  functions/chat/titulo.ts         Instrução e limpeza do título das conversas
 docs/
   DOCUMENTACAO.md                  Documentação técnica atual
   historico/tarefas.md             Material didático histórico
@@ -239,7 +242,7 @@ npx supabase secrets set GEMINI_MODEL=gemini-3.5-flash-lite --project-ref zuucmc
   apenas nos secrets do Supabase.
 - No modo visitante, a função `chat` aceita chamadas sem JWT (`guest: true`),
   mas exige `Origin` permitido, aplica limite de uso por IP e não aceita
-  `retry`/`needsTitle` do cliente. Risco residual: o endpoint continua anônimo.
+  `retry`. `needsTitle` acrescenta um pedido curto à IA na mesma requisição. Risco residual: o endpoint continua anônimo.
 - A função responde apenas a origens listadas em `ALLOWED_ORIGINS` (separadas
   por vírgula; padrão: produção + localhost). Configure com:
 

@@ -66,6 +66,7 @@ supabase/
   migrations/0004_chat_rate_limit.sql
   migrations/0005_task_lists.sql
   functions/chat/index.ts
+  functions/chat/titulo.ts
 docs/
   DOCUMENTACAO.md
   historico/tarefas.md
@@ -266,6 +267,11 @@ Em bancos existentes, `0003` aplica a limpeza.
   `AI_SEGMENT_MAX_TOKENS` para conter o consumo de tokens. No modo visitante,
   o frontend envia apenas as mensagens mais recentes (até 20) que cabem no
   limite de corpo da função (32 KB).
+- Título da conversa: enquanto ela se chama "Nova conversa", a página envia
+  `needsTitle`, e a função pede um título à IA depois da resposta, a partir da
+  primeira mensagem e com instrução própria (`titulo.ts`). Se o título copiar a
+  mensagem, há uma segunda tentativa. Se falhar, a resposta segue normal e o
+  título é pedido de novo na próxima mensagem. Título editado não é trocado.
 - Respostas longas são divididas em segmentos com continuação automática: a
   função detecta o marcador `[[CONTINUE]]`, cortes por limite de tokens e o
   limite suave por segmento, pausa em fronteira segura (fim de frase,
@@ -356,8 +362,8 @@ Ao reativar a autenticação, aplique também as migrations com
   frontend.
 - Mantenha RLS habilitado em todas as tabelas.
 - No modo visitante, a função `chat` aceita chamadas sem JWT, mas valida
-  `Origin`, limita o corpo da requisição, aplica cota por IP e ignora `retry` e
-  `needsTitle`. Risco residual: o endpoint continua anônimo.
+  `Origin`, limita o corpo da requisição, aplica cota por IP e ignora `retry`.
+  `needsTitle` acrescenta até dois pedidos curtos à IA na mesma requisição. Risco residual: o endpoint continua anônimo.
 - `ALLOWED_ORIGINS` define as origens aceitas; sem ele, valem produção e
   localhost. `CHAT_RATE_LIMIT_MAX` (20) e `CHAT_RATE_LIMIT_WINDOW_SECONDS`
   (3600) controlam a cota via `0004_chat_rate_limit.sql`.
