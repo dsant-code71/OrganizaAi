@@ -1127,7 +1127,7 @@ async function applyGuestState() {
   el.chatApp.hidden = false;
   el.userAvatar.textContent = "VI";
   el.userName.textContent = "Visitante";
-  el.userEmail.textContent = "Dados salvos neste navegador";
+  el.userEmail.textContent = "Salvo neste navegador";
   el.logoutBtn.hidden = true;
   await loadConversations();
 

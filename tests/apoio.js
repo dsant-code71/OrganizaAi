@@ -127,6 +127,7 @@ async function abrir(rota, { celular = false, dados = {}, respostas = [], contex
 
 // Dados no formato gravado pela versão anterior ao novo visual (dezembro de 2026).
 function dadosAntigos() {
+  const criadoEm = Date.parse('2026-11-02T12:00:00Z');
   const hoje = new Date().toISOString();
   const antiga = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -153,9 +154,9 @@ function dadosAntigos() {
     ],
     [CHAVES.fixadas]: ['c-roma'],
     [CHAVES.tarefas]: [
-      { id: 't1', texto: 'Revisar biologia', concluida: false, prioridade: 'alta', ordem: 1, criadoEm: antiga },
-      { id: 't2', texto: 'Ler capítulo 3', concluida: true, prioridade: 'baixa', ordem: 2, criadoEm: antiga },
-      { id: 't3', texto: 'Fazer simulado', concluida: false, prioridade: 'nenhuma', ordem: 3, criadoEm: antiga },
+      { id: 't1', texto: 'Revisar biologia', concluida: false, prioridade: 'alta', ordem: 1, criadoEm },
+      { id: 't2', texto: 'Ler capítulo 3', concluida: true, prioridade: 'baixa', ordem: 2, criadoEm },
+      { id: 't3', texto: 'Fazer simulado', concluida: false, prioridade: 'nenhuma', ordem: 3, criadoEm },
     ],
   };
 }

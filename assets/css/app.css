@@ -1,0 +1,451 @@
+/* Estrutura compartilhada por EstudAI e OrganizAI: barra lateral no computador
+   e barra inferior no celular. O ponto de troca é o mesmo usado em ia.js. */
+
+.app {
+    --altura-nav: 0px;
+    display: flex;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+}
+
+/* Botões compartilhados */
+
+.icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    transition: background var(--transition);
+}
+
+.icon-btn:hover {
+    background: var(--surface-2);
+}
+
+.icon-btn .lucide {
+    width: 22px;
+    height: 22px;
+}
+
+.marca-texto {
+    margin: 0 -0.1em;
+    padding: 0 0.2em;
+    background: linear-gradient(var(--marca), var(--marca)) 0 62% / 100% 72% no-repeat;
+    border-radius: 3px;
+    color: var(--marca-contraste);
+}
+
+/* Campo de escrita em pílula: mensagem no EstudAI, nova tarefa no OrganizAI */
+
+.campo-pilula {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 5px 5px 5px 18px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 28px;
+    transition: border-color var(--transition);
+}
+
+.campo-pilula:focus-within {
+    border-color: var(--accent);
+}
+
+.campo-pilula input,
+.campo-pilula textarea {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--text);
+    font-size: 1rem;
+}
+
+.campo-pilula ::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+.btn-redondo {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: var(--accent);
+    border: 0;
+    border-radius: 50%;
+    color: var(--accent-contrast);
+    transition: background var(--transition);
+}
+
+.btn-redondo .lucide {
+    width: 22px;
+    height: 22px;
+}
+
+.btn-redondo:hover:not(:disabled) {
+    background: var(--accent-strong);
+}
+
+.btn-redondo:disabled {
+    background: var(--surface-2);
+    color: var(--text-muted);
+}
+
+/* Barra lateral */
+
+.sidebar {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 14px;
+    width: var(--sidebar-column);
+    min-height: 0;
+    padding: 18px 12px 12px;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+}
+
+.troca {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    padding: 4px;
+    background: var(--surface-2);
+    border-radius: var(--radius-md);
+}
+
+.troca a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color var(--transition);
+}
+
+.troca a:hover {
+    color: var(--text);
+}
+
+.troca a[aria-current] {
+    background: var(--marca);
+    color: var(--marca-contraste);
+    font-weight: 700;
+}
+
+.troca .lucide {
+    width: 19px;
+    height: 19px;
+}
+
+.sidebar-title {
+    display: none;
+}
+
+.btn-new {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 18px;
+    background: var(--accent);
+    border: 0;
+    border-radius: 14px;
+    color: var(--accent-contrast);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background var(--transition);
+}
+
+.btn-new:hover {
+    background: var(--accent-strong);
+}
+
+.btn-new .lucide {
+    width: 20px;
+    height: 20px;
+}
+
+.sidebar-search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 14px;
+    background: var(--surface-2);
+    border: 1.5px solid transparent;
+    border-radius: 14px;
+    color: var(--text-muted);
+}
+
+.sidebar-search:focus-within {
+    border-color: var(--accent);
+}
+
+.sidebar-search .lucide {
+    width: 20px;
+    height: 20px;
+}
+
+.sidebar-search input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--text);
+    font-size: 1rem;
+}
+
+.sidebar-search input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+/* Lista de conversas */
+
+.conversations-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin-top: -8px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+.conversation-group-label {
+    padding: 14px 12px 4px;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.conversation-row {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    border-radius: var(--radius-sm);
+    transition: background var(--transition);
+}
+
+.conversation-row:hover,
+.conversation-row:has(.is-active) {
+    background: var(--surface-2);
+}
+
+.conversation-item {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 12px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+}
+
+.conversation-item .lucide {
+    width: 18px;
+    height: 18px;
+    color: var(--text-muted);
+}
+
+.conversation-item.is-active {
+    font-weight: 700;
+}
+
+.conversation-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.conversation-empty {
+    margin: 0;
+    padding: 20px 12px;
+    color: var(--text-muted);
+}
+
+/* Conta e preferências */
+
+.sidebar-footer {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    margin-top: auto;
+    padding: 8px 0 0 4px;
+    border-top: 1px solid var(--border);
+}
+
+/* O painel de cor se alinha à borda da barra, não ao botão */
+.sidebar-footer .accent-panel {
+    right: -46px;
+}
+
+.user-menu {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+}
+
+.user-menu .user-chip {
+    flex: 1;
+}
+
+.btn-logout {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--danger);
+}
+
+.btn-logout:hover {
+    background: var(--danger-soft);
+}
+
+.btn-logout .lucide {
+    width: 20px;
+    height: 20px;
+}
+
+/* Barra inferior */
+
+.barra-nav {
+    display: none;
+}
+
+@media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
+    .app {
+        --altura-nav: 68px;
+        position: relative;
+        flex-direction: column;
+    }
+
+    .troca {
+        display: none;
+    }
+
+    .barra-nav {
+        z-index: 45;
+        display: flex;
+        flex: none;
+        height: calc(var(--altura-nav) + env(safe-area-inset-bottom));
+        padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+        background: var(--bg);
+        border-top: 1px solid var(--border);
+    }
+
+    .barra-nav :is(a, button) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-radius: var(--radius-sm);
+        color: var(--text-muted);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        line-height: 1.3;
+        text-decoration: none;
+    }
+
+    .barra-nav-icone {
+        display: flex;
+        padding: 3px 16px;
+        border-radius: var(--radius-pill);
+    }
+
+    .barra-nav .lucide {
+        width: 22px;
+        height: 22px;
+    }
+
+    .barra-nav :is([aria-current], [aria-expanded="true"]) {
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    .barra-nav :is([aria-current], [aria-expanded="true"]) .barra-nav-icone {
+        background: var(--marca);
+        color: var(--marca-contraste);
+    }
+
+    /* Com as conversas abertas, só "Conversas" fica marcada */
+    .barra-nav:has([aria-expanded="true"]) [aria-current] {
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+
+    .barra-nav:has([aria-expanded="true"]) [aria-current] .barra-nav-icone {
+        background: transparent;
+        color: inherit;
+    }
+}
+
+/* Celular deitado: a barra perde altura e mostra ícone e nome lado a lado */
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .app {
+        --altura-nav: 46px;
+    }
+
+    .barra-nav :is(a, button) {
+        flex-direction: row;
+        gap: 4px;
+    }
+
+    .barra-nav-icone {
+        padding: 3px 10px;
+    }
+}

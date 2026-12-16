@@ -10,93 +10,69 @@
     <script src="/assets/js/app-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="/assets/js/core/icons.js"></script>
-    <script src="/assets/js/core/app-menu.js"></script>
     <script src="/assets/js/core/theme.js"></script>
     <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/app.css" />
     <link rel="stylesheet" href="/assets/css/todolist.css" />
-    <link rel="stylesheet" href="/assets/css/auth.css" />
   </head>
   <body>
-    <div id="appMenuBackdrop" class="app-menu-backdrop" hidden></div>
-    <aside id="appMenu" class="app-menu" aria-label="Alternar plataforma" hidden>
-      <div class="app-menu-header">
-        <span>Plataformas</span>
-        <button id="appMenuClose" type="button" class="app-menu-close" aria-label="Fechar menu">
-          <i data-icon="x" aria-hidden="true"></i>
-        </button>
-      </div>
-      <nav class="app-menu-list">
-        <a class="app-menu-item is-current" href="/organizai" aria-current="page">
-          <span class="avatar-ring app-menu-avatar" aria-hidden="true"><span>OA</span></span>
-          <span class="app-menu-text">
-            <strong>OrganizAI</strong>
-            <small>Tarefas e organização</small>
-          </span>
-        </a>
-        <a class="app-menu-item" href="/ia/">
-          <span class="avatar-ring app-menu-avatar" aria-hidden="true"><span>EA</span></span>
-          <span class="app-menu-text">
-            <strong>EstudAI</strong>
-            <small>Assistente de estudos</small>
-          </span>
-          <span class="app-menu-arrow" aria-hidden="true">→</span>
-        </a>
-      </nav>
-    </aside>
-
     <div id="authLoading" class="auth-loading" role="status" aria-live="polite">Carregando...</div>
 
-    <div id="userMenu" class="user-menu" aria-label="Conta" hidden></div>
+    <div class="app todo-app">
+      <aside id="sidebar" class="sidebar" aria-label="Navegação e preferências">
+        <nav class="troca" aria-label="Módulos">
+          <a href="/ia/"><i data-icon="message-square" aria-hidden="true"></i>EstudAI</a>
+          <a href="/organizai" aria-current="page"><i data-icon="list-todo" aria-hidden="true"></i>OrganizAI</a>
+        </nav>
+        <p class="todo-marca">OrganizAI</p>
+        <div class="sidebar-footer">
+          <div id="userMenu" class="user-menu" role="group" aria-label="Conta" hidden></div>
+          <div id="accentSlot"></div>
+          <div id="themeSlot"></div>
+        </div>
+      </aside>
 
-    <div class="brand-bar">
-      <button
-        id="appMenuToggle"
-        type="button"
-        class="nav-toggle"
-        aria-label="Abrir menu de plataformas"
-        aria-controls="appMenu"
-        aria-expanded="false"
-      >
-        <i data-icon="menu" aria-hidden="true"></i>
-      </button>
+      <main class="todo-container" aria-label="Lista de tarefas" hidden>
+        <div class="todo-coluna">
+          <div class="todo-resumo">
+            <h1 id="tituloTarefas">Suas tarefas</h1>
+            <div class="todo-progresso">
+              <div class="todo-trilho" aria-hidden="true"><span id="progressoTarefas"></span></div>
+              <div id="count" aria-live="polite"></div>
+            </div>
+          </div>
 
-      <header class="brand" aria-label="OrganizAI">
-        <a
-          class="brand-link"
-          href="/ia/"
-          title="Ir para o EstudAI"
-          aria-label="OrganizAI — ir para o EstudAI"
-        >
-          <div class="avatar-ring"><span>OA</span></div>
-          <h1>OrganizAI</h1>
-        </a>
-      </header>
+          <div id="adicionarTarefa" class="todo-adicionar">
+            <div class="campo-pilula">
+              <input
+                type="text"
+                id="tarefaInput"
+                placeholder="Adicionar tarefa"
+                aria-label="Nova tarefa"
+                autocomplete="off"
+                enterkeyhint="done"
+              />
+              <button id="addBtn" type="button" class="btn-redondo" aria-label="Adicionar tarefa" title="Adicionar tarefa">
+                <i data-icon="plus" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div id="statusTarefas" class="form-message" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="todo-barra">
+            <div id="divFiltros" role="group" aria-label="Filtrar tarefas"></div>
+            <div id="divLimpar"></div>
+          </div>
+          <ul id="listaTarefas"></ul>
+        </div>
+      </main>
+
+      <nav class="barra-nav" aria-label="Principal">
+        <a href="/ia/#conversas"><span class="barra-nav-icone"><i data-icon="align-left" aria-hidden="true"></i></span>Conversas</a>
+        <a href="/ia/"><span class="barra-nav-icone"><i data-icon="message-square" aria-hidden="true"></i></span>Estudar</a>
+        <a href="/organizai" aria-current="page"><span class="barra-nav-icone"><i data-icon="list-todo" aria-hidden="true"></i></span>Tarefas</a>
+      </nav>
     </div>
-
-    <main class="todo-container" aria-label="Lista de tarefas" hidden>
-      <div class="modal-mark" aria-hidden="true">
-        <div class="avatar-ring"><span>OA</span></div>
-      </div>
-
-      <div class="input-group">
-        <input
-          type="text"
-          id="tarefaInput"
-          placeholder="No que você está trabalhando?"
-          aria-label="Nova tarefa"
-        />
-        <button id="addBtn" type="button" aria-label="Adicionar tarefa">
-          <i data-icon="plus" aria-hidden="true"></i>
-          <span class="btn-label">Adicionar</span>
-        </button>
-      </div>
-
-      <div id="count" aria-live="polite"></div>
-      <div id="statusTarefas" class="form-message" role="status" aria-live="polite"></div>
-      <div id="divFiltros"></div>
-      <ul id="listaTarefas"></ul>
-      <div id="divLimpar"></div>
-    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
     <script src="/assets/js/core/supabase-config.js"></script>

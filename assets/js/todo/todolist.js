@@ -110,7 +110,7 @@ function mostrarToast(texto, acao) {
         toast.appendChild(botao);
     }
 
-    document.body.appendChild(toast);
+    document.getElementById('adicionarTarefa').appendChild(toast);
     toastAtual = toast;
     toastTimer = window.setTimeout(fecharToast, 6500);
 }
@@ -149,17 +149,40 @@ function atualizarContador() {
         return tarefa.concluida;
     }).length;
     var pendentes = total - concluidas;
-    var texto;
+    var titulo = 'Faltam ' + pendentes + ' tarefas';
 
-    if (filtroAtual === 'concluidas') {
-        texto = 'Concluídas: ' + concluidas + ' de ' + total + ' tarefas';
-    } else if (filtroAtual === 'naoConcluidas') {
-        texto = 'Não concluídas: ' + pendentes + ' de ' + total + ' tarefas';
-    } else {
-        texto = 'Tarefas: ' + total + ' · ' + concluidas + ' concluídas · ' + pendentes + ' pendentes';
+    if (total === 0) {
+        titulo = 'Nenhuma tarefa ainda';
+    } else if (pendentes === 0) {
+        titulo = 'Tudo feito';
+    } else if (pendentes === 1) {
+        titulo = 'Falta 1 tarefa';
     }
 
-    document.getElementById('count').innerText = texto;
+    document.getElementById('tituloTarefas').textContent = titulo;
+    document.getElementById('count').textContent = total === 0
+        ? ''
+        : concluidas + ' de ' + total + ' concluídas';
+    document.getElementById('progressoTarefas').style.setProperty('--feito', total ? concluidas / total : 0);
+    document.querySelector('.todo-container').classList.toggle('is-vazia', total === 0);
+
+    var aviso = '';
+
+    if (total === 0) {
+        aviso = 'Escreva a primeira tarefa no campo "Adicionar tarefa".';
+    } else if (filtroAtual === 'concluidas' && concluidas === 0) {
+        aviso = 'Nenhuma tarefa concluída por enquanto.';
+    } else if (filtroAtual === 'naoConcluidas' && pendentes === 0) {
+        aviso = 'Nada a fazer por aqui.';
+    }
+
+    var lista = document.getElementById('listaTarefas');
+
+    if (aviso) {
+        lista.dataset.vazio = aviso;
+    } else {
+        delete lista.dataset.vazio;
+    }
 }
 
 function aplicarEstiloPrioridade(tarefa, prioridade) {
@@ -226,7 +249,14 @@ function reordenarTarefas(opcoes) {
         };
     });
 
+    // Na tela, as concluídas descem para o fim; a ordem salva não muda.
     itens.sort(function (a, b) {
+        var situacao = (a.elemento.dataset.concluida === 'true') - (b.elemento.dataset.concluida === 'true');
+
+        if (situacao !== 0) {
+            return situacao;
+        }
+
         var diferenca = obterPesoPrioridade(a.elemento.dataset.prioridade) - obterPesoPrioridade(b.elemento.dataset.prioridade);
         return diferenca !== 0 ? diferenca : a.indice - b.indice;
     });
@@ -311,11 +341,6 @@ function adicionarTarefaExistente(tarefa) {
         botaoRemover.appendChild(iconeRemover);
     }
 
-    var rotuloRemover = document.createElement('span');
-    rotuloRemover.className = 'btn-label';
-    rotuloRemover.textContent = 'Remover';
-    botaoRemover.appendChild(rotuloRemover);
-
     botaoRemover.addEventListener('click', async function () {
         botaoRemover.disabled = true;
 
@@ -385,9 +410,11 @@ function adicionarTarefaExistente(tarefa) {
                     botaoConcluir.setAttribute('aria-pressed', anterior ? 'true' : 'false');
                     botaoConcluir.setAttribute('title', anterior ? 'Marcar como pendente' : 'Marcar como concluída');
                     filtrarTarefas(filtroAtual);
+                    reordenarTarefas({ animar: true });
                     mostrarStatus('Ação desfeita.', 'success');
                 }
             });
+            reordenarTarefas({ animar: true });
         }
 
         filtrarTarefas(filtroAtual);
@@ -396,12 +423,17 @@ function adicionarTarefaExistente(tarefa) {
     var dropdownPrioridade = document.createElement('select');
     dropdownPrioridade.className = 'priority-select';
     dropdownPrioridade.setAttribute('aria-label', 'Prioridade da tarefa');
-    var opcoes = ['Nenhuma', 'Alta', 'Média', 'Baixa'];
+    var opcoes = [
+        ['nenhuma', 'Sem prioridade'],
+        ['alta', 'Alta'],
+        ['média', 'Média'],
+        ['baixa', 'Baixa']
+    ];
 
     opcoes.forEach(function (prioridadeOp) {
         var opcao = document.createElement('option');
-        opcao.value = prioridadeOp.toLowerCase();
-        opcao.innerText = prioridadeOp;
+        opcao.value = prioridadeOp[0];
+        opcao.textContent = prioridadeOp[1];
         dropdownPrioridade.appendChild(opcao);
     });
 
@@ -435,10 +467,10 @@ function adicionarTarefaExistente(tarefa) {
         filtrarTarefas(filtroAtual);
     });
 
+    novaTarefa.appendChild(botaoConcluir);
     novaTarefa.appendChild(textoTarefa);
     novaTarefa.appendChild(dropdownPrioridade);
     novaTarefa.appendChild(botaoRemover);
-    novaTarefa.appendChild(botaoConcluir);
     document.getElementById('listaTarefas').appendChild(novaTarefa);
 }
 
@@ -783,6 +815,7 @@ function filtrarTarefas(filtro) {
 
     document.querySelectorAll('#divFiltros button').forEach(function (botao) {
         botao.classList.toggle('active', botao.dataset.filtro === filtro);
+        botao.setAttribute('aria-pressed', botao.dataset.filtro === filtro ? 'true' : 'false');
     });
 
     var itens = document.querySelectorAll('#listaTarefas li');
@@ -824,8 +857,8 @@ function montarControles() {
     var divFiltros = document.getElementById('divFiltros');
     var filtros = [
         { id: 'btnTodas', filtro: 'todas', texto: 'Todas' },
-        { id: 'btnConcluidas', filtro: 'concluidas', texto: 'Concluídas' },
-        { id: 'btnNaoConcluidas', filtro: 'naoConcluidas', texto: 'Não Concluídas' }
+        { id: 'btnNaoConcluidas', filtro: 'naoConcluidas', texto: 'A fazer' },
+        { id: 'btnConcluidas', filtro: 'concluidas', texto: 'Concluídas' }
     ];
 
     divFiltros.replaceChildren();
@@ -905,12 +938,11 @@ async function iniciarTarefas() {
     } else {
         usuarioAtual = null;
         window.OrganizaAuth.renderUserMenu(
-            { nome_completo: 'Visitante', email: 'Dados salvos neste navegador' },
+            { nome_completo: 'Visitante', email: 'Salvo neste navegador' },
             { visitante: true }
         );
     }
 
-    document.querySelector('header.brand').hidden = false;
     document.querySelector('main.todo-container').hidden = false;
     document.getElementById('userMenu').hidden = false;
     loading.hidden = true;
