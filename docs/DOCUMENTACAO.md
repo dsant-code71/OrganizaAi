@@ -8,9 +8,11 @@ O OrganizAI é uma aplicação web estática com dois módulos:
 - **EstudAI**: chat de estudos com histórico de conversas e respostas em streaming — plataforma principal.
 
 A URL raiz (`/`) redireciona para o EstudAI via `vercel.json`. O OrganizAI
-continua em `/index.html`, com o alias `/organizai`. O menu de plataformas no
-cabeçalho (`assets/js/core/app-menu.js`) lista os dois módulos e marca o atual
-com `aria-current="page"`.
+continua em `/index.html`, com o alias `/organizai`. No computador, a barra
+lateral alterna entre os módulos; no celular, a barra inferior tem Conversas,
+Estudar e Tarefas. O item atual leva `aria-current="page"`. A estrutura das duas
+fica em `assets/css/app.css`, e a troca ocorre em `max-width: 820px` ou com o
+celular deitado (mesmo valor de `TELA_COMPACTA` em `ia.js`).
 
 O fluxo de autenticação Google continua no projeto, mas está desativado por
 padrão. No modo atual (visitante), tarefas e conversas ficam no `localStorage`
@@ -38,18 +40,20 @@ assets/
   img/favicon.svg
   img/favicon-32.png
   img/apple-touch-icon.png
+  fonts/
   css/base.css
+  css/app.css
   css/auth.css
   css/todolist.css
   css/ia.css
   js/app-config.js
   js/core/supabase-config.js
   js/core/icons.js
-  js/core/app-menu.js
   js/core/theme.js
   js/auth/auth.js
   js/auth/login.js
   js/todo/todolist.js
+  js/todo/conversas.js
   js/ia/ia.js
   js/ia/config.js
 ia/
@@ -105,7 +109,7 @@ window.ORGANIZAAI_AUTH_ENABLED = false;
 
 - `assets/js/app-config.js`: flag de autenticação, URL/key do Supabase e base URL.
 - `login.html` e `assets/js/auth/login.js`: entrada Google e retorno do OAuth.
-- `assets/js/auth/auth.js`: sessão, perfil, sidebar, conta e logout.
+- `assets/js/auth/auth.js`: sessão, perfil, conta e logout.
 - `ia/index.html` e `assets/js/ia/ia.js`: login/sessão ou modo visitante do EstudAI.
 
 ## 5. Modelo de dados
@@ -219,12 +223,17 @@ Em bancos existentes, `0003` aplica a limpeza.
   tarefas. Usa `localStorage` no modo visitante ou Supabase no modo autenticado.
   `Ctrl + Enter` adiciona a tarefa; remover, concluir ou limpar a lista abre um
   aviso com **Desfazer** (reinsere a tarefa/lista no modo correspondente). O
-  contador mostra concluídas/pendentes e acompanha o filtro ativo.
-- `assets/js/auth/auth.js`: valida a sessão e monta sidebar/conta.
+  título mostra quantas faltam e a barra, as concluídas, que descem para o fim
+  da lista só na exibição (`ordem` não muda).
+- `assets/js/todo/conversas.js`: lista as conversas na barra lateral, somente
+  leitura. Os links usam `/ia/#conversa=<id>`, `/ia/#nova` e `/ia/#conversas`,
+  tratados por `abrirDestinoDaUrl()` em `ia.js`.
+- `assets/js/auth/auth.js`: valida a sessão e monta conta e preferências.
 - `assets/js/core/theme.js`: tema claro/escuro e cor dos detalhes persistidos em
   `localStorage` (`organizaai-tema` e `organizaai-cor-destaque`). A cor de
-  destaque aceita paleta de presets ou seletor livre e recalcula os tons de
-  gradiente, foco, sombra e contraste ao trocar entre claro e escuro.
+  destaque aceita paleta de presets ou seletor livre e recalcula o tom, o
+  texto sobre ele e o contraste (mínimo de 4,5) ao trocar entre claro e escuro.
+  A paleta fica em variáveis no início de `assets/css/base.css`.
 
 ### 9.2 EstudAI
 
@@ -312,6 +321,11 @@ Função de chat local:
 npx supabase functions serve chat --env-file ./supabase/.env.local
 ```
 
+### Testes
+
+`npm test` roda os testes de `tests/` no Chrome instalado, com o servidor local e
+a função `chat` simulada (`tests/apoio.js`). Rode antes de publicar.
+
 ## 11. Deploy
 
 No modo visitante, basta publicar o frontend e a função `chat` atualizada:
@@ -359,7 +373,8 @@ Modo visitante (atual):
 
 - [ ] OrganizAI abre direto, sem tela de login.
 - [ ] Tarefas persistem no `localStorage` após recarregar.
-- [ ] Sidebar mostra apenas OrganizAI e EstudAI.
+- [ ] `npm test` passa.
+- [ ] Barra lateral (computador) e barra inferior (celular) alternam os módulos.
 - [ ] Tema claro/escuro funciona nas telas.
 - [ ] Cor dos detalhes muda por preset ou seletor livre e persiste ao recarregar.
 - [ ] EstudAI abre direto e lista conversas locais.
