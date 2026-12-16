@@ -22,9 +22,9 @@
     --success-text: #15803d;
     --warning: #b45309;
     --warning-soft: #fffbeb;
-    --priority-alta: #dc2626;
+    --priority-alta: #b91c1c;
     --priority-media: #b45309;
-    --priority-baixa: #16a34a;
+    --priority-baixa: #15803d;
     --bg-glow-1: rgba(37, 99, 235, 0.14);
     --bg-glow-2: rgba(14, 165, 233, 0.1);
     --gradient: linear-gradient(45deg, #0b3b8f 0%, #1d4ed8 30%, #075985 60%, #0369a1 100%);
@@ -843,7 +843,7 @@ svg {
     flex-direction: column;
     gap: 18px;
     width: var(--sidebar-column);
-    padding: 20px;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
     overflow-y: auto;
     background: var(--surface);
     border-right: 1px solid var(--border-soft);
@@ -953,4 +953,18 @@ svg {
 .app-menu-item:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+}
+
+/* Alvos de toque compartilhados */
+
+@media (hover: none), (pointer: coarse) {
+    .app-menu-close,
+    .accent-color-input {
+        width: 44px;
+        height: 44px;
+    }
+
+    .accent-reset {
+        min-height: 44px;
+    }
 }

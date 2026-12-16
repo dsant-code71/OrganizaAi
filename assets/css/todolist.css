@@ -557,3 +557,103 @@ li.task-item.completed .remove-btn:hover {
 .toast-acao:hover {
     background: var(--surface-3);
 }
+
+/* Toque: alvos de 44px e campos com 16px (evita o zoom automático do iOS) */
+
+@media (max-width: 480px), (hover: none), (pointer: coarse) {
+    input[type="text"],
+    select.priority-select {
+        font-size: 1rem;
+    }
+
+    input[type="text"],
+    select.priority-select,
+    #addBtn,
+    #btnLimpar,
+    #divFiltros button,
+    .remove-btn,
+    .toast-acao {
+        min-height: 44px;
+    }
+
+    select.priority-select {
+        padding: 6px 1.5rem 6px 0.625rem;
+    }
+
+    .complete-btn {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+@media (max-width: 340px) {
+    .remove-btn {
+        width: 44px;
+    }
+}
+
+/* O aviso ocupa o lugar da barra inferior, sem cobrir a lista nem "Limpar lista" */
+
+@media (max-width: 900px) {
+    body.has-sidebar .toast {
+        right: 8px;
+        bottom: calc(4px + env(safe-area-inset-bottom));
+        left: 8px;
+        max-width: none;
+        min-height: 56px;
+        padding: 5px 8px 5px 14px;
+    }
+}
+
+/* Celular deitado: o topo rola com a página e a lista usa a altura toda */
+
+@media (max-height: 520px) and (orientation: landscape) {
+    body {
+        padding: 62px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    body > .brand-bar {
+        position: absolute;
+        top: max(6px, env(safe-area-inset-top));
+        left: max(12px, env(safe-area-inset-left));
+        width: auto;
+        padding-right: 0;
+    }
+
+    .brand-bar .nav-toggle {
+        width: 46px;
+        height: 46px;
+    }
+
+    .brand-link {
+        padding: 4px 12px 4px 4px;
+    }
+
+    .brand .avatar-ring {
+        width: 36px;
+        height: 36px;
+    }
+
+    .brand h1 {
+        font-size: 1rem;
+    }
+
+    .modal-mark {
+        display: none;
+    }
+
+    .todo-container {
+        max-width: 720px;
+        padding: 14px 16px;
+        border-radius: 18px;
+    }
+
+    #listaTarefas {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .input-group {
+        margin-bottom: 8px;
+    }
+}

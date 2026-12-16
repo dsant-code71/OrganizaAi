@@ -1564,8 +1564,8 @@ function renderConversations() {
       const wasOpen = el.sidebar.classList.contains("is-open");
       selectConversation(conversation.id);
       if (wasOpen) {
-        closeSidebar();
-        el.messageInput.focus();
+        closeSidebar(telaDeToque());
+        focarCampoMensagem();
       }
     });
 
@@ -2384,7 +2384,7 @@ async function enviarMensagem(texto, { recarregar = true } = {}) {
     setSending(false);
 
     if (recarregar) {
-      el.messageInput.focus();
+      focarCampoMensagem();
       await loadConversations();
       if (AUTH_ENABLED && state.currentId === conversationId) {
         await selectConversation(conversationId);
@@ -2566,9 +2566,28 @@ async function streamReply(conversationId, content, handlers = {}, isRetry = fal
 
 /* ---------------- Sidebar mobile ---------------- */
 
+function telaDeToque() {
+  return window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+}
+
+// Em telas de toque, focar o campo abriria o teclado sem o usuário pedir.
+function focarCampoMensagem() {
+  if (!telaDeToque()) {
+    el.messageInput.focus();
+  }
+}
+
+// Com a gaveta aberta, o conteúdo de trás sai da navegação por teclado e leitor de tela.
+function definirFundoInerte(inerte) {
+  document.querySelectorAll(".brand-bar, .chat-main").forEach((elemento) => {
+    elemento.inert = inerte;
+  });
+}
+
 function openSidebar() {
   el.sidebar.classList.add("is-open");
   el.sidebarBackdrop.hidden = false;
+  definirFundoInerte(true);
   el.sidebarToggle.setAttribute("aria-expanded", "true");
   const firstItem = el.conversationsList.querySelector("button")
     || el.sidebar.querySelector(".btn-new");
@@ -2581,6 +2600,7 @@ function closeSidebar(returnFocus = false) {
   fecharMenuConversa();
   el.sidebar.classList.remove("is-open");
   el.sidebarBackdrop.hidden = true;
+  definirFundoInerte(false);
   el.sidebarToggle.setAttribute("aria-expanded", "false");
   if (returnFocus) {
     el.sidebarToggle.focus();
@@ -2637,7 +2657,12 @@ function bindEvents() {
     atualizarBotaoEnviar();
   });
   el.messageInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) {
+      return;
+    }
+
+    // No teclado virtual não há Shift+Enter: Enter quebra linha e o botão envia.
+    if (!telaDeToque() || event.ctrlKey || event.metaKey) {
       event.preventDefault();
       el.composer.requestSubmit();
     }
@@ -2653,6 +2678,12 @@ function bindEvents() {
   });
 
   el.sidebarToggle.addEventListener("click", openSidebar);
+  window.matchMedia("(max-width: 820px), (max-height: 520px) and (orientation: landscape)")
+    .addEventListener("change", (event) => {
+      if (!event.matches && el.sidebar.classList.contains("is-open")) {
+        closeSidebar();
+      }
+    });
   el.sidebarClose?.addEventListener("click", () => closeSidebar(true));
   el.sidebarBackdrop.addEventListener("click", () => closeSidebar(true));
 

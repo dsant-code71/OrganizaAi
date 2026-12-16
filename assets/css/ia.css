@@ -791,6 +791,7 @@ body {
 
 .bubble th,
 .bubble td {
+    overflow-wrap: break-word;
     padding: 8px 10px;
     border-bottom: 1px solid var(--border-soft);
     text-align: left;
@@ -1925,5 +1926,37 @@ body {
 
     .empty-avatar {
         display: none;
+    }
+}
+
+/* Campo com 16px evita o zoom automático do iOS também em tablet e celular deitado */
+
+@media (max-width: 820px), (max-height: 520px) and (orientation: landscape), (hover: none) and (pointer: coarse) {
+    .composer textarea,
+    .sidebar-search input,
+    .message-edit,
+    .conversation-edit-input,
+    .plano-prioridade {
+        font-size: 1rem;
+    }
+}
+
+@media (hover: none), (pointer: coarse) {
+    .brand-link,
+    .sidebar-search input {
+        min-height: 44px;
+    }
+}
+
+/* Deitado, o recorte da tela fica nas laterais */
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .chat-app {
+        margin-right: max(0.5rem, env(safe-area-inset-right));
+        margin-left: max(0.5rem, env(safe-area-inset-left));
+    }
+
+    .sidebar {
+        padding-left: env(safe-area-inset-left);
     }
 }

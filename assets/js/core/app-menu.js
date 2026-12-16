@@ -11,9 +11,29 @@
             return;
         }
 
+        var inertes = [];
+
+        // Com o menu aberto, o restante da página sai da navegação por teclado e leitor de tela.
+        function isolarFundo() {
+            inertes = Array.prototype.filter.call(document.body.children, function (elemento) {
+                return elemento !== menu && elemento !== backdrop && !elemento.inert;
+            });
+            inertes.forEach(function (elemento) {
+                elemento.inert = true;
+            });
+        }
+
+        function liberarFundo() {
+            inertes.forEach(function (elemento) {
+                elemento.inert = false;
+            });
+            inertes = [];
+        }
+
         function abrir() {
             menu.hidden = false;
             backdrop.hidden = false;
+            isolarFundo();
             toggle.setAttribute('aria-expanded', 'true');
 
             var destino = menu.querySelector('.app-menu-item:not(.is-current)')
@@ -27,6 +47,7 @@
         function fechar(devolverFoco) {
             menu.hidden = true;
             backdrop.hidden = true;
+            liberarFundo();
             toggle.setAttribute('aria-expanded', 'false');
 
             if (devolverFoco) {
