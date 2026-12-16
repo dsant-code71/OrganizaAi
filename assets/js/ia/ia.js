@@ -2402,6 +2402,35 @@ async function enviarMensagem(texto, { recarregar = true } = {}) {
   return true;
 }
 
+// Limites do histórico de visitante, alinhados à função chat
+// (MAX_HISTORY_MESSAGES, MAX_INPUT_CHARS e MAX_BODY_BYTES, com folga no corpo).
+const MAX_MENSAGENS_HISTORICO = 20;
+const MAX_CARACTERES_MENSAGEM = 4000;
+const MAX_CARACTERES_CORPO = 30 * 1024;
+
+// Mantém as mensagens mais recentes que cabem no orçamento do corpo em JSON.
+function limitarHistorico(historico, orcamento) {
+  const recentes = [];
+  let total = 0;
+
+  for (const mensagem of historico.slice(-MAX_MENSAGENS_HISTORICO).reverse()) {
+    const item = {
+      role: mensagem.role,
+      content: mensagem.content.slice(0, MAX_CARACTERES_MENSAGEM),
+    };
+    const tamanho = JSON.stringify(item).length + 1;
+
+    if (total + tamanho > orcamento) {
+      break;
+    }
+
+    recentes.unshift(item);
+    total += tamanho;
+  }
+
+  return recentes;
+}
+
 async function streamReply(conversationId, content, handlers = {}, isRetry = false, needsTitle = false) {
   const { onDelta, onSegmentStart, onSegmentEnd, onTruncated, onTitle } = handlers;
   const headers = {
@@ -2425,7 +2454,11 @@ async function streamReply(conversationId, content, handlers = {}, isRetry = fal
     }
 
     body.guest = true;
-    body.history = historico;
+    body.history = [];
+    body.history = limitarHistorico(
+      historico,
+      MAX_CARACTERES_CORPO - JSON.stringify(body).length,
+    );
   }
 
   const response = await fetch(`${SUPABASE_URL}/functions/v1/${CHAT_FUNCTION}`, {

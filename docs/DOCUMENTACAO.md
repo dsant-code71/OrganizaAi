@@ -242,7 +242,9 @@ Em bancos existentes, `0003` aplica a limpeza.
   aceita `guest: true` sem banco; percorre a cadeia de IA (Groq, Gemini e
   OpenRouter), tenta o próximo provedor em `429`/`5xx`/timeout e devolve
   streaming. O histórico é limitado por caracteres e a saída por
-  `AI_SEGMENT_MAX_TOKENS` para conter o consumo de tokens.
+  `AI_SEGMENT_MAX_TOKENS` para conter o consumo de tokens. No modo visitante,
+  o frontend envia apenas as mensagens mais recentes (até 20) que cabem no
+  limite de corpo da função (32 KB).
 - Respostas longas são divididas em segmentos com continuação automática: a
   função detecta o marcador `[[CONTINUE]]`, cortes por limite de tokens e o
   limite suave por segmento, pausa em fronteira segura (fim de frase,

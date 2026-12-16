@@ -739,9 +739,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     history.some((message) => message.role === "assistant" && message.content.trim().length > 0);
 
   if (isGuest) {
-    const historico = Array.isArray(payload.history)
-      ? payload.history.slice(0, MAX_HISTORY_MESSAGES)
-      : [];
+    const historico = Array.isArray(payload.history) ? payload.history : [];
 
     history = historico
       .filter((message) =>
