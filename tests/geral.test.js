@@ -12,6 +12,91 @@ const destaque = (p) => p.evaluate(
   () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
 );
 
+test('navegar entre os módulos no celular', async () => {
+  const t = await abrir('/ia/', { celular: true, dados: dadosAntigos() });
+  const p = t.pagina;
+  const barra = p.locator('.barra-nav');
+  await p.locator('.msg').first().waitFor();
+
+  await barra.getByRole('button', { name: 'Conversas' }).click();
+  await p.locator('.conversation-item', { hasText: 'Roma antiga' }).click();
+  await p.locator('.bubble', { hasText: 'Um general romano.' }).waitFor();
+  await p.locator('#sidebar').waitFor({ state: 'hidden' });
+
+  await barra.getByRole('link', { name: 'Tarefas' }).click();
+  await p.locator('.task-item').first().waitFor();
+  assert.ok(p.url().endsWith('/organizai'));
+
+  await barra.getByRole('link', { name: 'Conversas' }).click();
+  await p.locator('.conversation-item', { hasText: 'Roma antiga' }).waitFor();
+  assert.equal(await p.locator('.chat-main').evaluate((el) => el.inert), true);
+  await barra.getByRole('link', { name: 'Estudar' }).click();
+  await p.locator('#sidebar').waitFor({ state: 'hidden' });
+  assert.equal(await p.locator('.chat-main').evaluate((el) => el.inert), false);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('abrir e criar conversa a partir do OrganizAI no computador', async () => {
+  const t = await abrir('/organizai', { dados: dadosAntigos() });
+  const p = t.pagina;
+  await p.locator('.conversation-item', { hasText: 'Fotossíntese' }).click();
+  await p.locator('.bubble', { hasText: 'glicose' }).waitFor();
+  assert.equal(await p.locator('#chatTitle').innerText(), 'Fotossíntese');
+  assert.equal(new URL(p.url()).hash, '');
+
+  await p.locator('.troca').getByRole('link', { name: 'OrganizAI' }).click();
+  await p.getByRole('link', { name: 'Nova conversa' }).click();
+  await p.locator('#emptyState').waitFor();
+  assert.equal((await t.ler(CHAVES.conversas)).length, 3);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('renomear a conversa pelo topo', async () => {
+  const t = await abrir('/ia/', { dados: dadosAntigos() });
+  const p = t.pagina;
+  await p.locator('.conversation-item', { hasText: 'Fotossíntese' }).click();
+  await p.click('#editTitleBtn');
+  await p.fill('.conversation-edit-input', 'Plantas');
+  await p.press('.conversation-edit-input', 'Enter');
+  await p.locator('#chatTitle', { hasText: 'Plantas' }).waitFor();
+  assert.equal((await t.ler(CHAVES.conversas)).find((c) => c.id === 'c-fotos').title, 'Plantas');
+  await t.fechar();
+});
+
+test('cores de destaque mantêm contraste nos dois temas', async () => {
+  const t = await abrir('/ia/');
+  const baixos = await t.pagina.evaluate(() => {
+    const lum = (hex) => {
+      const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const razao = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    const cores = [...document.querySelectorAll('#accentSlot [data-accent-value]')].map((b) => b.dataset.accentValue);
+    const falhas = [];
+    for (const tema of ['light', 'dark']) {
+      window.OrganizaTema.aplicar(tema);
+      for (const cor of [...cores, '#4f46e5', '#ffff00', '#000000', '#808080']) {
+        window.OrganizaTema.aplicarCor(cor || null);
+        const v = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+        const pares = [['--accent', '--accent-contrast'], ['--accent-strong', '--accent-contrast'],
+          ['--accent-text', '--bg'], ['--accent-text', '--surface-2'], ['--text-muted', '--surface-2']];
+        for (const [a, b] of pares) {
+          const r = razao(v(a), v(b));
+          if (r < 4.5) {
+            falhas.push(`${tema} ${cor || 'padrão'} ${a}/${b} ${r.toFixed(2)}`);
+          }
+        }
+      }
+    }
+    return falhas;
+  });
+  assert.deepEqual(baixos, []);
+  await t.fechar();
+});
+
 test('raiz leva ao EstudAI', async () => {
   const t = await abrir('/');
   assert.equal(t.pagina.url(), `${BASE}/ia/`);

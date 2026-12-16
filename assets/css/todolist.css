@@ -422,6 +422,7 @@
 
     .todo-coluna {
         gap: 14px;
+        max-width: none;
         padding: 14px max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
     }
 
@@ -477,7 +478,6 @@
 
     .todo-coluna {
         gap: 8px;
-        max-width: none;
         padding-top: 0;
     }
 

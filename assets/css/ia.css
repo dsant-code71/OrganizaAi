@@ -579,7 +579,7 @@
 }
 
 .quiz-alternativa:hover:not(:has(input:disabled)),
-.quiz-alternativa:has(input:checked) {
+.quiz-alternativa:has(input:checked):not(.is-correta, .is-errada) {
     border-color: var(--accent);
 }
 
@@ -919,6 +919,7 @@
 
 @media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
     .chat-app {
+        --coluna: none;
         --margem: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
     }
 

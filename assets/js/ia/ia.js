@@ -49,6 +49,9 @@ const state = {
   fixadas: new Set(),
 };
 
+// Mesmo ponto em que app.css troca a barra lateral pela barra inferior.
+const TELA_COMPACTA = "(max-width: 820px), (max-height: 520px) and (orientation: landscape)";
+
 const CHAVE_CONVERSAS_VISITANTE = "organizaai.estudai.visitante.v1";
 const CHAVE_FIXADAS_VISITANTE = "organizaai.estudai.fixadas.v1";
 
@@ -1119,6 +1122,28 @@ async function perfilAtivo(userId) {
   return data?.ativo === true;
 }
 
+// Atalhos vindos do OrganizAI: /ia/#conversas, /ia/#nova e /ia/#conversa=<id>.
+async function abrirDestinoDaUrl() {
+  const destino = window.location.hash.slice(1);
+  const id = destino.startsWith("conversa=") ? new URLSearchParams(destino).get("conversa") : null;
+
+  if (!id && destino !== "nova" && destino !== "conversas") {
+    return;
+  }
+
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+
+  if (destino === "nova") {
+    await createConversation();
+  } else if (id) {
+    if (state.conversations.some((conversation) => conversation.id === id)) {
+      await selectConversation(id);
+    }
+  } else if (window.matchMedia(TELA_COMPACTA).matches) {
+    openSidebar();
+  }
+}
+
 async function applyGuestState() {
   closeSidebar();
   el.loginScreen.hidden = true;
@@ -1128,6 +1153,7 @@ async function applyGuestState() {
   el.userEmail.textContent = "Salvo neste navegador";
   el.logoutBtn.hidden = true;
   await loadConversations();
+  await abrirDestinoDaUrl();
 
   if (window.matchMedia("(min-width: 821px)").matches) {
     el.messageInput.focus();
@@ -1171,7 +1197,7 @@ async function applyAuthState() {
     el.userName.textContent = email || "Conta";
     el.userEmail.textContent = "Sessão ativa";
     el.logoutBtn.hidden = false;
-    loadConversations().then(() => {
+    loadConversations().then(abrirDestinoDaUrl).then(() => {
       if (window.matchMedia("(min-width: 821px)").matches) {
         el.messageInput.focus();
       }
@@ -2700,7 +2726,7 @@ function bindEvents() {
     event.preventDefault();
     closeSidebar();
   });
-  window.matchMedia("(max-width: 820px), (max-height: 520px) and (orientation: landscape)")
+  window.matchMedia(TELA_COMPACTA)
     .addEventListener("change", (event) => {
       if (!event.matches && el.sidebar.classList.contains("is-open")) {
         closeSidebar();

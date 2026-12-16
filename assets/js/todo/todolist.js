@@ -949,6 +949,7 @@ async function iniciarTarefas() {
 
     montarControles();
     ligarEventos();
+    void window.OrganizaConversas.montar();
 
     await carregarTarefas();
 }
