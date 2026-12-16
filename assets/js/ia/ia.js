@@ -16,8 +16,10 @@ const el = {
   loginAccentSlot: document.getElementById("loginAccentSlot"),
   sidebar: document.getElementById("sidebar"),
   sidebarToggle: document.getElementById("sidebarToggle"),
-  sidebarClose: document.getElementById("sidebarClose"),
-  sidebarBackdrop: document.getElementById("sidebarBackdrop"),
+  navEstudar: document.getElementById("navEstudar"),
+  headerThemeSlot: document.getElementById("headerThemeSlot"),
+  newConversationTop: document.getElementById("newConversationTop"),
+  editTitleBtn: document.getElementById("editTitleBtn"),
   conversationsList: document.getElementById("conversationsList"),
   newConversationBtn: document.getElementById("newConversationBtn"),
   conversationSearch: document.getElementById("conversationSearch"),
@@ -1083,14 +1085,10 @@ function setSending(sending) {
   el.sendBtn.title = sending ? "Parar geração" : "Enviar mensagem";
 
   el.sendBtn.replaceChildren();
-  const icon = criarIcone(sending ? "square" : "send");
+  const icon = criarIcone(sending ? "square" : "arrow-up");
   if (icon) {
     el.sendBtn.appendChild(icon);
   }
-  const label = document.createElement("span");
-  label.className = "btn-send-label";
-  label.textContent = sending ? "Parar" : "Enviar";
-  el.sendBtn.appendChild(label);
 
   el.messages.setAttribute("aria-busy", sending ? "true" : "false");
   atualizarBotaoEnviar();
@@ -1421,7 +1419,7 @@ function mostrarConfirmacaoExclusao(menu, conversation) {
   excluir.focus();
 }
 
-function iniciarEdicaoTitulo(alvo, conversation) {
+function iniciarEdicaoTitulo(alvo, conversation, aoTerminar = null) {
   const input = document.createElement("input");
   input.type = "text";
   input.className = "conversation-edit-input";
@@ -1436,6 +1434,7 @@ function iniciarEdicaoTitulo(alvo, conversation) {
       return;
     }
     finalizado = true;
+    aoTerminar?.(input);
 
     if (salvar) {
       const novo = input.value.trim();
@@ -1491,6 +1490,7 @@ function grupoDaConversa(conversation) {
 
 function renderConversations() {
   fecharMenuConversa();
+  el.editTitleBtn.hidden = !state.currentId;
   el.conversationsList.replaceChildren();
 
   const termo = normalizarBusca(state.filtroConversa);
@@ -1550,7 +1550,7 @@ function renderConversations() {
     item.className = "conversation-item" + (active ? " is-active" : "");
     item.setAttribute("aria-current", active ? "true" : "false");
 
-    const icon = criarIcone("message-square");
+    const icon = state.fixadas.has(conversation.id) ? criarIcone("pin") : null;
     if (icon) {
       item.appendChild(icon);
     }
@@ -2577,16 +2577,13 @@ function focarCampoMensagem() {
   }
 }
 
-// Com a gaveta aberta, o conteúdo de trás sai da navegação por teclado e leitor de tela.
+// Com as conversas abertas, o conteúdo de trás sai da navegação por teclado e leitor de tela.
 function definirFundoInerte(inerte) {
-  document.querySelectorAll(".brand-bar, .chat-main").forEach((elemento) => {
-    elemento.inert = inerte;
-  });
+  document.querySelector(".chat-main").inert = inerte;
 }
 
 function openSidebar() {
   el.sidebar.classList.add("is-open");
-  el.sidebarBackdrop.hidden = false;
   definirFundoInerte(true);
   el.sidebarToggle.setAttribute("aria-expanded", "true");
   const firstItem = el.conversationsList.querySelector("button")
@@ -2599,7 +2596,6 @@ function openSidebar() {
 function closeSidebar(returnFocus = false) {
   fecharMenuConversa();
   el.sidebar.classList.remove("is-open");
-  el.sidebarBackdrop.hidden = true;
   definirFundoInerte(false);
   el.sidebarToggle.setAttribute("aria-expanded", "false");
   if (returnFocus) {
@@ -2617,8 +2613,9 @@ function bindEvents() {
   }
 
   if (window.OrganizaTema) {
-    window.OrganizaTema.montarBotao(el.loginThemeSlot, "login-theme-toggle");
-    window.OrganizaTema.montarBotao(el.themeSlot, "sidebar-theme-toggle");
+    window.OrganizaTema.montarBotao(el.loginThemeSlot);
+    window.OrganizaTema.montarBotao(el.themeSlot);
+    window.OrganizaTema.montarBotao(el.headerThemeSlot);
 
     if (typeof window.OrganizaTema.montarCor === "function") {
       window.OrganizaTema.montarCor(el.loginAccentSlot);
@@ -2628,10 +2625,25 @@ function bindEvents() {
 
   el.googleBtn.addEventListener("click", signInWithGoogle);
   el.logoutBtn.addEventListener("click", () => supabase.auth.signOut());
-  el.newConversationBtn.addEventListener("click", async () => {
+
+  const abrirNovaConversa = async () => {
     await createConversation();
     closeSidebar();
     el.messageInput.focus();
+  };
+  el.newConversationBtn.addEventListener("click", abrirNovaConversa);
+  el.newConversationTop.addEventListener("click", abrirNovaConversa);
+
+  el.editTitleBtn.addEventListener("click", () => {
+    const conversation = state.conversations.find((item) => item.id === state.currentId);
+    if (!conversation) {
+      return;
+    }
+    el.editTitleBtn.hidden = true;
+    iniciarEdicaoTitulo(el.chatTitle, conversation, (input) => {
+      input.replaceWith(el.chatTitle);
+      el.editTitleBtn.hidden = false;
+    });
   });
 
   el.conversationSearch?.addEventListener("input", () => {
@@ -2677,15 +2689,23 @@ function bindEvents() {
     });
   });
 
-  el.sidebarToggle.addEventListener("click", openSidebar);
+  el.sidebarToggle.addEventListener("click", () => {
+    if (el.sidebar.classList.contains("is-open")) {
+      closeSidebar();
+    } else {
+      openSidebar();
+    }
+  });
+  el.navEstudar.addEventListener("click", (event) => {
+    event.preventDefault();
+    closeSidebar();
+  });
   window.matchMedia("(max-width: 820px), (max-height: 520px) and (orientation: landscape)")
     .addEventListener("change", (event) => {
       if (!event.matches && el.sidebar.classList.contains("is-open")) {
         closeSidebar();
       }
     });
-  el.sidebarClose?.addEventListener("click", () => closeSidebar(true));
-  el.sidebarBackdrop.addEventListener("click", () => closeSidebar(true));
 
   el.conversationsList.addEventListener("keydown", (event) => {
     const teclas = ["ArrowDown", "ArrowUp", "Home", "End"];

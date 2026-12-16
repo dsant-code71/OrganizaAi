@@ -10,64 +10,16 @@
     <script src="../assets/js/app-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="../assets/js/core/icons.js"></script>
-    <script src="../assets/js/core/app-menu.js"></script>
     <script src="../assets/js/core/theme.js"></script>
     <link rel="stylesheet" href="../assets/css/base.css" />
+    <link rel="stylesheet" href="../assets/css/app.css" />
     <link rel="stylesheet" href="../assets/css/ia.css" />
   </head>
   <body>
-    <div id="appMenuBackdrop" class="app-menu-backdrop" hidden></div>
-    <aside id="appMenu" class="app-menu" aria-label="Alternar plataforma" hidden>
-      <div class="app-menu-header">
-        <span>Plataformas</span>
-        <button id="appMenuClose" type="button" class="app-menu-close" aria-label="Fechar menu">
-          <i data-icon="x" aria-hidden="true"></i>
-        </button>
-      </div>
-      <nav class="app-menu-list">
-        <a class="app-menu-item is-current" href="/ia/" aria-current="page">
-          <span class="avatar-ring app-menu-avatar" aria-hidden="true"><span>EA</span></span>
-          <span class="app-menu-text">
-            <strong>EstudAI</strong>
-            <small>Assistente de estudos</small>
-          </span>
-        </a>
-        <a class="app-menu-item" href="/organizai">
-          <span class="avatar-ring app-menu-avatar" aria-hidden="true"><span>OA</span></span>
-          <span class="app-menu-text">
-            <strong>OrganizAI</strong>
-            <small>Tarefas e organização</small>
-          </span>
-          <span class="app-menu-arrow" aria-hidden="true">→</span>
-        </a>
-      </nav>
-    </aside>
-
-    <div class="brand-bar">
-      <button
-        id="appMenuToggle"
-        type="button"
-        class="nav-toggle"
-        aria-label="Abrir menu de plataformas"
-        aria-controls="appMenu"
-        aria-expanded="false"
-      >
-        <i data-icon="menu" aria-hidden="true"></i>
-      </button>
-
-      <header class="brand" aria-label="EstudAI">
-        <a class="brand-link" href="/organizai" title="Ir para a lista de tarefas (OrganizAI)" aria-label="EstudAI — ir para a lista de tarefas (OrganizAI)">
-          <div class="avatar-ring"><span>EA</span></div>
-          <h1>EstudAI</h1>
-        </a>
-      </header>
-    </div>
-
     <!-- Tela de login -->
     <section id="loginScreen" class="login-screen" hidden>
       <div class="login-card">
-        <div class="avatar-ring login-avatar"><span>EA</span></div>
-        <h2>Assistente de Estudos</h2>
+        <h1>Entre para <span class="marca-texto">estudar</span></h1>
         <p>Tire dúvidas, peça explicações e organize seus estudos com ajuda da IA.</p>
         <button id="googleBtn" type="button" class="btn-google">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -79,104 +31,126 @@
           <span id="googleBtnLabel">Entrar com Google</span>
         </button>
         <p id="loginMessage" class="login-message" role="status" aria-live="polite"></p>
-        <div id="loginThemeSlot" class="login-theme"></div>
-        <div id="loginAccentSlot" class="login-accent"></div>
+        <div class="login-preferencias">
+          <div id="loginAccentSlot"></div>
+          <div id="loginThemeSlot"></div>
+        </div>
       </div>
     </section>
 
     <!-- Aplicativo de chat -->
-    <main id="chatApp" class="chat-app" hidden>
-      <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+    <main id="chatApp" class="app chat-app" hidden>
       <p id="appAnnouncer" class="sr-only" role="status" aria-live="polite"></p>
 
       <aside id="sidebar" class="sidebar" aria-label="Navegação e conversas">
+        <nav class="troca" aria-label="Módulos">
+          <a href="/ia/" aria-current="page"><i data-icon="message-square" aria-hidden="true"></i>EstudAI</a>
+          <a href="/organizai"><i data-icon="list-todo" aria-hidden="true"></i>OrganizAI</a>
+        </nav>
         <div class="sidebar-header">
-          <span class="sidebar-title">Conversas</span>
-          <div class="sidebar-header-actions">
-            <button id="sidebarClose" type="button" class="sidebar-close" aria-label="Fechar conversas" title="Fechar conversas" aria-controls="sidebar">
-              <i data-icon="x" aria-hidden="true"></i>
-            </button>
-            <button id="newConversationBtn" type="button" class="btn-new" title="Nova conversa">
-              <i data-icon="plus" aria-hidden="true"></i>
-              <span>Nova</span>
-            </button>
-          </div>
+          <h2 class="sidebar-title">Conversas</h2>
+          <button id="newConversationBtn" type="button" class="btn-new">
+            <i data-icon="plus" aria-hidden="true"></i>
+            <span>Nova<span class="so-computador"> conversa</span></span>
+          </button>
         </div>
         <div class="sidebar-search">
           <i data-icon="search" aria-hidden="true"></i>
           <input
             id="conversationSearch"
             type="search"
-            placeholder="Buscar conversas..."
+            placeholder="Buscar conversas"
             aria-label="Buscar conversas"
             autocomplete="off"
           />
         </div>
         <nav id="conversationsList" class="conversations-list" aria-label="Lista de conversas"></nav>
         <div class="sidebar-footer">
-          <div class="sidebar-tools">
-            <span class="sidebar-section-label">Preferências</span>
-            <div id="themeSlot" class="sidebar-theme"></div>
-            <div id="accentSlot" class="sidebar-accent"></div>
-          </div>
-          <div class="sidebar-account">
+          <div class="user-menu" role="group" aria-label="Conta">
             <div class="user-chip">
               <span id="userAvatar" class="user-avatar" aria-hidden="true">EA</span>
               <span class="user-info">
                 <strong id="userName">Visitante</strong>
-                <small id="userEmail">Dados salvos neste navegador</small>
+                <small id="userEmail">Salvo neste navegador</small>
               </span>
             </div>
-            <button id="logoutBtn" type="button" class="btn-logout">
+            <button id="logoutBtn" type="button" class="btn-logout" aria-label="Sair da conta" title="Sair da conta">
               <i data-icon="log-out" aria-hidden="true"></i>
-              <span>Sair</span>
             </button>
           </div>
+          <div id="accentSlot"></div>
+          <div id="themeSlot"></div>
         </div>
       </aside>
 
       <section class="chat-main" aria-label="Conversa">
         <header class="chat-header">
-          <button id="sidebarToggle" type="button" class="sidebar-toggle" aria-label="Abrir conversas" aria-controls="sidebar" aria-expanded="false">
-            <i data-icon="list" aria-hidden="true"></i>
+          <h1 id="chatTitle">EstudAI</h1>
+          <button id="editTitleBtn" type="button" class="icon-btn" aria-label="Editar título" title="Editar título" hidden>
+            <i data-icon="pencil" aria-hidden="true"></i>
           </button>
-          <h2 id="chatTitle">EstudAI</h2>
+          <div id="headerThemeSlot" class="so-celular"></div>
+          <button id="newConversationTop" type="button" class="icon-btn so-celular" aria-label="Nova conversa" title="Nova conversa">
+            <i data-icon="plus" aria-hidden="true"></i>
+          </button>
         </header>
 
         <div class="messages-wrap">
           <div id="messages" class="messages" aria-live="polite"></div>
           <div id="emptyState" class="empty-state" hidden>
-            <div class="avatar-ring empty-avatar"><span>EA</span></div>
-            <h3>Como posso ajudar nos estudos?</h3>
-            <p>Peça uma explicação, um resumo ou ajuda com um exercício.</p>
-            <span class="suggestions-label">Exemplos por matéria</span>
-            <div class="suggestions" aria-label="Exemplos por matéria">
-              <button type="button" class="suggestion" data-prompt="Explique o Teorema de Pitágoras com um exemplo.">Matemática · Pitágoras</button>
-              <button type="button" class="suggestion" data-prompt="Explique a diferença entre mitose e meiose.">Biologia · Mitose e meiose</button>
-              <button type="button" class="suggestion" data-prompt="Resuma a Revolução Industrial em tópicos.">História · Revolução Industrial</button>
-              <button type="button" class="suggestion" data-prompt="Explique figuras de linguagem com exemplos.">Português · Figuras de linguagem</button>
-              <button type="button" class="suggestion" data-prompt="Me ajude a montar um cronograma de estudos para a semana.">Planejamento · Semana</button>
+            <div>
+              <h2>O que vamos <span class="marca-texto">estudar</span> hoje?</h2>
+              <p>Peça uma explicação, um resumo ou um teste.</p>
+            </div>
+            <div class="suggestions" role="group" aria-label="Exemplos por matéria">
+              <button type="button" class="suggestion" data-prompt="Explique o Teorema de Pitágoras com um exemplo.">
+                <span class="suggestion-texto"><small>Matemática</small>Explique Pitágoras com um exemplo</span>
+                <i data-icon="arrow-right" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="suggestion" data-prompt="Explique a diferença entre mitose e meiose.">
+                <span class="suggestion-texto"><small>Biologia</small>Compare mitose e meiose</span>
+                <i data-icon="arrow-right" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="suggestion" data-prompt="Resuma a Revolução Industrial em tópicos.">
+                <span class="suggestion-texto"><small>História</small>Resuma a Revolução Industrial</span>
+                <i data-icon="arrow-right" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="suggestion" data-prompt="Explique figuras de linguagem com exemplos.">
+                <span class="suggestion-texto"><small>Português</small>Entenda as figuras de linguagem</span>
+                <i data-icon="arrow-right" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="suggestion" data-prompt="Me ajude a montar um cronograma de estudos para a semana.">
+                <span class="suggestion-texto"><small>Planejamento</small>Monte minha semana de estudos</span>
+                <i data-icon="arrow-right" aria-hidden="true"></i>
+              </button>
             </div>
             <p id="guestHint" class="empty-hint" hidden>
-              Você está no modo visitante: conversas e tarefas ficam salvas apenas neste navegador.
+              Modo visitante: tudo fica salvo só neste navegador.
             </p>
           </div>
         </div>
 
         <form id="composer" class="composer">
-          <textarea
-            id="messageInput"
-            rows="1"
-            placeholder="Pergunte alguma coisa sobre seus estudos..."
-            aria-label="Mensagem"
-            maxlength="4000"
-          ></textarea>
-          <button id="sendBtn" type="submit" class="btn-send" aria-label="Enviar mensagem" disabled>
-            <i data-icon="send" aria-hidden="true"></i>
-            <span class="btn-send-label">Enviar</span>
-          </button>
+          <div class="campo-pilula">
+            <textarea
+              id="messageInput"
+              rows="1"
+              placeholder="Pergunte sobre seus estudos"
+              aria-label="Mensagem"
+              maxlength="4000"
+            ></textarea>
+            <button id="sendBtn" type="submit" class="btn-redondo" aria-label="Enviar mensagem" disabled>
+              <i data-icon="arrow-up" aria-hidden="true"></i>
+            </button>
+          </div>
         </form>
       </section>
+
+      <nav class="barra-nav" aria-label="Principal">
+        <button id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="false"><span class="barra-nav-icone"><i data-icon="align-left" aria-hidden="true"></i></span>Conversas</button>
+        <a id="navEstudar" href="/ia/" aria-current="page"><span class="barra-nav-icone"><i data-icon="message-square" aria-hidden="true"></i></span>Estudar</a>
+        <a href="/organizai"><span class="barra-nav-icone"><i data-icon="list-todo" aria-hidden="true"></i></span>Tarefas</a>
+      </nav>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>

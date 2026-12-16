@@ -9,9 +9,7 @@
         '--accent',
         '--accent-strong',
         '--accent-contrast',
-        '--accent-text',
-        '--accent-soft',
-        '--focus-ring'
+        '--accent-text'
     ];
     var PRESETS_COR = [
         { nome: 'Azul caneta (padrão)', cor: '#2b3fe0' },
@@ -146,11 +144,6 @@
         }
 
         return rgbParaHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
-    }
-
-    function comAlfa(hex, alfa) {
-        var rgb = hexParaRgb(hex);
-        return 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', ' + alfa + ')';
     }
 
     function canalLinear(valor) {
@@ -289,9 +282,7 @@
             '--accent': destaque,
             '--accent-strong': forte,
             '--accent-contrast': texto,
-            '--accent-text': ajustarParaFundos(destaque, SUPERFICIES[escuro ? 'dark' : 'light'], 4.5),
-            '--accent-soft': comAlfa(destaque, escuro ? 0.16 : 0.1),
-            '--focus-ring': '0 0 0 3px ' + comAlfa(destaque, escuro ? 0.3 : 0.25)
+            '--accent-text': ajustarParaFundos(destaque, SUPERFICIES[escuro ? 'dark' : 'light'], 4.5)
         };
     }
 
