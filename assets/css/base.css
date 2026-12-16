@@ -379,6 +379,18 @@ svg {
     color: var(--text-muted);
 }
 
+/* Celular deitado: painel largo e baixo, para caber na altura da tela */
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .accent-panel {
+        width: 400px;
+    }
+
+    .accent-swatches {
+        grid-template-columns: repeat(8, 1fr);
+    }
+}
+
 /* Na tela de entrada, os dois ficam no canto superior */
 
 .theme-toggle-floating,

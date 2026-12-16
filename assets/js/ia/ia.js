@@ -1379,7 +1379,10 @@ function abrirMenuConversa(row, button, menu, item, conversation) {
 
   const lista = el.conversationsList.getBoundingClientRect();
   const retangulo = row.getBoundingClientRect();
-  menu.classList.toggle("is-upward", retangulo.bottom + menu.offsetHeight + 8 > lista.bottom);
+  const faltaAbaixo = retangulo.bottom + menu.offsetHeight + 8 > lista.bottom;
+  const cabeAcima = retangulo.top - menu.offsetHeight >= lista.top;
+  menu.classList.toggle("is-upward", faltaAbaixo && cabeAcima);
+  menu.scrollIntoView({ block: "nearest" });
 
   const destino = menu.querySelector(".conversation-menu-item, .conversation-menu-btn");
   if (destino) {

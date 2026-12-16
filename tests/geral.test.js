@@ -37,6 +37,25 @@ test('navegar entre os módulos no celular', async () => {
   await t.fechar();
 });
 
+test('menu da conversa aparece inteiro em tela baixa', async () => {
+  const t = await abrir('/ia/', {
+    celular: true, dados: dadosAntigos(), contexto: { viewport: { width: 740, height: 360 } },
+  });
+  const p = t.pagina;
+  await p.click('#sidebarToggle');
+  for (const indice of [0, 1]) {
+    await p.locator('.conversation-options').nth(indice).click();
+    const folga = await p.evaluate(() => {
+      const lista = document.getElementById('conversationsList').getBoundingClientRect();
+      const menu = document.querySelector('.conversation-menu:not([hidden])').getBoundingClientRect();
+      return [menu.top - lista.top, lista.bottom - menu.bottom];
+    });
+    assert.ok(folga.every((valor) => valor >= -1), `menu cortado: ${folga}`);
+    await p.keyboard.press('Escape');
+  }
+  await t.fechar();
+});
+
 test('abrir e criar conversa a partir do OrganizAI no computador', async () => {
   const t = await abrir('/organizai', { dados: dadosAntigos() });
   const p = t.pagina;
