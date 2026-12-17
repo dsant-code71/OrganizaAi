@@ -268,7 +268,7 @@ Em bancos existentes, `0003` aplica a limpeza.
   o frontend envia apenas as mensagens mais recentes (até 20) que cabem no
   limite de corpo da função (32 KB).
 - Título da conversa: enquanto ela se chama "Nova conversa", a página envia
-  `needsTitle`, e a função pede um título à IA depois da resposta, a partir da
+  `needsTitle`, e a função pede um título à IA junto com a resposta, a partir da
   primeira mensagem e com instrução própria (`titulo.ts`). Se o título copiar a
   mensagem, há uma segunda tentativa. Se falhar, a resposta segue normal e o
   título é pedido de novo na próxima mensagem. Título editado não é trocado.
