@@ -1,6 +1,7 @@
 import { marked } from "https://esm.sh/marked@12.0.2";
 import DOMPurify from "https://esm.sh/dompurify@3.1.6";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, CHAT_FUNCTION, AUTH_ENABLED } from "./config.js";
+import { adicionarTarefas, garantirLista, gerarIdLocal, renomearLista } from "../core/tarefas.js";
 
 const supabase = window.organizaaiClient;
 
@@ -54,6 +55,8 @@ const TELA_COMPACTA = "(max-width: 820px), (max-height: 520px) and (orientation:
 
 const CHAVE_CONVERSAS_VISITANTE = "organizaai.estudai.visitante.v1";
 const CHAVE_FIXADAS_VISITANTE = "organizaai.estudai.fixadas.v1";
+// Pergunta deixada pelo TreinAI em "Explicar no EstudAI" (assets/js/treino/treinai.js).
+const CHAVE_PERGUNTA_PENDENTE = "organizaai.estudai.pergunta.v1";
 
 function criarIcone(nome) {
   return window.OrganizaIcons ? window.OrganizaIcons.criar(nome) : null;
@@ -100,13 +103,6 @@ function salvarFixadas() {
   } catch (erro) {
     console.warn("Não foi possível salvar conversas fixadas.", erro);
   }
-}
-
-function gerarIdLocal() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
 }
 
 function iniciaisConta(email) {
@@ -224,13 +220,6 @@ function normalizarErroVisivel(texto) {
 }
 
 /* ---------------- Plano de estudos → tarefas OrganizAI ---------------- */
-
-// Mesma chave usada por assets/js/todo/todolist.js (organizaai.tarefas.visitante.v1).
-// Alterou aqui? Altere lá também.
-const CHAVE_TAREFAS_VISITANTE = "organizaai.tarefas.visitante.v1";
-// Mesma chave e mesmo limite de nome usados por assets/js/todo/listas.js.
-const CHAVE_LISTAS_VISITANTE = "organizaai.listas.visitante.v1";
-const TAMANHO_NOME_LISTA = 60;
 
 function normalizarPrioridadePlano(valor) {
   const bruto = String(valor ?? "").trim().toLowerCase();
@@ -564,162 +553,9 @@ function montarMensagemRespostas(perguntas, selecionadas) {
   return linhas.join("\n");
 }
 
-function nomeDeLista(titulo) {
-  return titulo.slice(0, TAMANHO_NOME_LISTA).trim();
-}
-
-function lerListasLocais() {
-  try {
-    const dados = JSON.parse(window.localStorage.getItem(CHAVE_LISTAS_VISITANTE) || "[]");
-    return Array.isArray(dados) ? dados : [];
-  } catch {
-    return [];
-  }
-}
-
-// Cada conversa tem uma lista própria no OrganizAI, com o mesmo id da conversa.
-// Devolve null quando o banco ainda não tem listas (migration 0005).
-async function garantirListaDaConversa(conversa) {
-  const nome = nomeDeLista(conversa.title);
-
-  if (!AUTH_ENABLED) {
-    const listas = lerListasLocais();
-    const existente = listas.find((lista) => lista?.id === conversa.id);
-
-    if (existente) {
-      return existente;
-    }
-
-    const nova = { id: conversa.id, nome };
-    window.localStorage.setItem(CHAVE_LISTAS_VISITANTE, JSON.stringify([...listas, nova]));
-    return nova;
-  }
-
-  const { data, error } = await supabase
-    .from("task_lists")
-    .select("id, nome")
-    .eq("id", conversa.id)
-    .maybeSingle();
-
-  if (error) {
-    if (["42P01", "PGRST205"].includes(error.code)) {
-      return null;
-    }
-    throw error;
-  }
-
-  if (data) {
-    return data;
-  }
-
-  const { error: erroInsert } = await supabase
-    .from("task_lists")
-    .insert({ id: conversa.id, user_id: state.session.user.id, nome });
-
-  if (erroInsert) {
-    throw erroInsert;
-  }
-
-  return { id: conversa.id, nome };
-}
-
-// A lista acompanha o título da conversa até o aluno dar outro nome a ela.
-async function renomearListaDaConversa(id, tituloAnterior, titulo) {
-  const anterior = nomeDeLista(tituloAnterior);
-  const nome = nomeDeLista(titulo);
-
-  try {
-    if (!AUTH_ENABLED) {
-      const listas = lerListasLocais();
-      const lista = listas.find((item) => item?.id === id && item.nome === anterior);
-
-      if (lista) {
-        lista.nome = nome;
-        window.localStorage.setItem(CHAVE_LISTAS_VISITANTE, JSON.stringify(listas));
-      }
-      return;
-    }
-
-    const { error } = await supabase
-      .from("task_lists")
-      .update({ nome })
-      .eq("id", id)
-      .eq("nome", anterior);
-
-    if (error && !["42P01", "PGRST205"].includes(error.code)) {
-      throw error;
-    }
-  } catch (erro) {
-    console.error("Não foi possível atualizar o nome da lista.", erro);
-  }
-}
-
-async function adicionarTarefasDoPlano(itens, listaId) {
-  if (!itens.length) {
-    return 0;
-  }
-
-  if (!AUTH_ENABLED) {
-    let lista = [];
-
-    try {
-      const bruto = window.localStorage.getItem(CHAVE_TAREFAS_VISITANTE);
-      const dados = bruto ? JSON.parse(bruto) : [];
-
-      if (Array.isArray(dados)) {
-        lista = dados.filter((item) => item && typeof item === "object");
-      }
-    } catch {
-      lista = [];
-    }
-
-    let ordem = lista.reduce((maior, item) => Math.max(maior, Number(item?.ordem) || 0), 0);
-    const base = Date.now();
-
-    for (const item of itens) {
-      ordem += 1;
-      lista.push({
-        id: gerarIdLocal(),
-        texto: item.titulo,
-        concluida: false,
-        prioridade: item.prioridade,
-        ordem,
-        criadoEm: base + ordem,
-        listaId,
-      });
-    }
-
-    window.localStorage.setItem(CHAVE_TAREFAS_VISITANTE, JSON.stringify(lista));
-    return itens.length;
-  }
-
-  const { data: topo, error: erroTopo } = await supabase
-    .from("tasks")
-    .select("ordem")
-    .order("ordem", { ascending: false })
-    .limit(1);
-
-  if (erroTopo) {
-    throw erroTopo;
-  }
-
-  const maior = topo?.[0] ? Number(topo[0].ordem) : 0;
-  const registros = itens.map((item, indice) => ({
-    user_id: state.session.user.id,
-    texto: item.titulo,
-    concluida: false,
-    prioridade: item.prioridade === "média" ? "media" : item.prioridade,
-    ordem: (isFinite(maior) ? maior : 0) + indice + 1,
-    ...(listaId ? { list_id: listaId } : {}),
-  }));
-
-  const { error: erroInsert } = await supabase.from("tasks").insert(registros);
-
-  if (erroInsert) {
-    throw erroInsert;
-  }
-
-  return registros.length;
+// Sem conta, listas e tarefas ficam neste navegador.
+function contaDasTarefas() {
+  return AUTH_ENABLED ? { cliente: supabase, usuarioId: state.session.user.id } : null;
 }
 
 function montarCardPlano(plano, estado) {
@@ -859,8 +695,8 @@ function montarCardPlano(plano, estado) {
       .filter((_, indice) => estado.marcados.has(indice));
 
     try {
-      const destino = await garantirListaDaConversa(conversa);
-      const quantidade = await adicionarTarefasDoPlano(itens, destino?.id);
+      const destino = await garantirLista(conversa.id, conversa.title, contaDasTarefas());
+      const quantidade = await adicionarTarefas(itens, destino?.id, contaDasTarefas());
       estado.resultado = {
         tipo: "ok",
         texto: `${quantidade} ${quantidade > 1 ? "tarefas adicionadas" : "tarefa adicionada"} em ${destino?.nome ?? "Minhas tarefas"}.`,
@@ -1234,6 +1070,8 @@ async function applyGuestState() {
   if (window.matchMedia("(min-width: 821px)").matches) {
     el.messageInput.focus();
   }
+
+  await atenderPerguntaPendente();
 }
 
 async function initAuth() {
@@ -1277,6 +1115,7 @@ async function applyAuthState() {
       if (window.matchMedia("(min-width: 821px)").matches) {
         el.messageInput.focus();
       }
+      return atenderPerguntaPendente();
     });
   } else {
     closeSidebar();
@@ -1843,7 +1682,7 @@ async function aplicarTitulo(conversationId, title) {
     conversation.updated_at = new Date().toISOString();
     salvarConversasLocais();
     renderConversations();
-    await renomearListaDaConversa(conversationId, tituloAnterior, conversation.title);
+    await renomearLista(conversationId, tituloAnterior, conversation.title, contaDasTarefas());
     return;
   }
 
@@ -1854,7 +1693,7 @@ async function aplicarTitulo(conversationId, title) {
 
   if (!error) {
     renderConversations();
-    await renomearListaDaConversa(conversationId, tituloAnterior, conversation.title);
+    await renomearLista(conversationId, tituloAnterior, conversation.title, contaDasTarefas());
   }
 }
 
@@ -2459,6 +2298,22 @@ async function aguardarEnvioLivre() {
 
   while (state.sending && Date.now() - inicio < 120000) {
     await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+// Pergunta que veio do TreinAI: abre uma conversa nova e já pede a explicação.
+async function atenderPerguntaPendente() {
+  let pergunta = null;
+
+  try {
+    pergunta = window.sessionStorage.getItem(CHAVE_PERGUNTA_PENDENTE);
+    window.sessionStorage.removeItem(CHAVE_PERGUNTA_PENDENTE);
+  } catch (erro) {
+    console.error("Não foi possível ler a pergunta do TreinAI.", erro);
+  }
+
+  if (pergunta && await createConversation()) {
+    await enviarMensagem(pergunta);
   }
 }
 

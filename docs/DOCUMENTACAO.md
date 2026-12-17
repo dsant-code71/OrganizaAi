@@ -2,21 +2,24 @@
 
 ## 1. Visão geral
 
-O OrganizAI é uma aplicação web estática com dois módulos:
+O OrganizAI é uma aplicação web estática com três módulos:
 
 - **OrganizAI**: lista de tarefas local no modo visitante ou privada por usuário no Supabase.
 - **EstudAI**: chat de estudos com histórico de conversas e respostas em streaming — plataforma principal.
+- **TreinAI**: blocos de questões geradas por IA, com correção e novas tentativas.
 
 A URL raiz (`/`) redireciona para o EstudAI via `vercel.json`. O OrganizAI
-continua em `/index.html`, com o alias `/organizai`. No computador, a barra
-lateral alterna entre os módulos; no celular, a barra inferior tem Estudar,
-Tarefas e, primeiro, Conversas (no EstudAI) ou Listas (no OrganizAI). O item atual leva `aria-current="page"`. A estrutura das duas
+continua em `/index.html`, com o alias `/organizai`, e o TreinAI fica em
+`/treinai`. No computador, a barra lateral alterna entre os módulos; no celular,
+a barra inferior tem Estudar, Treinar, Tarefas e, primeiro, Conversas (no
+EstudAI), Blocos (no TreinAI) ou Listas (no OrganizAI). O item atual leva
+`aria-current="page"`. A estrutura das duas
 fica em `assets/css/app.css`, e a troca ocorre em `max-width: 820px` ou com o
-celular deitado (mesmo valor de `TELA_COMPACTA` em `ia.js`).
+celular deitado (mesmo valor de `TELA_COMPACTA` em `ia.js`, `listas.js` e `treinai.js`).
 
 O fluxo de autenticação Google continua no projeto, mas está desativado por
-padrão. No modo atual (visitante), tarefas e conversas ficam no `localStorage`
-do navegador. O projeto não utiliza mais checklist, gestão de usuários, papéis,
+padrão. No modo atual (visitante), tarefas, conversas e blocos ficam no
+`localStorage` do navegador. O projeto não utiliza mais checklist, gestão de usuários, papéis,
 CPF ou auditoria. O login por e-mail/senha foi removido.
 
 ## 2. Stack
@@ -46,17 +49,23 @@ assets/
   css/auth.css
   css/todolist.css
   css/ia.css
+  css/treinai.css
   js/app-config.js
   js/core/supabase-config.js
   js/core/icons.js
   js/core/theme.js
+  js/core/tarefas.js
   js/auth/auth.js
   js/auth/login.js
   js/todo/todolist.js
   js/todo/listas.js
   js/ia/ia.js
   js/ia/config.js
+  js/treino/treinai.js
+  js/treino/blocos.js
 ia/
+  index.html
+treinai/
   index.html
 supabase/
   config.toml
@@ -67,6 +76,7 @@ supabase/
   migrations/0005_task_lists.sql
   functions/chat/index.ts
   functions/chat/titulo.ts
+  functions/chat/questoes.ts
 docs/
   DOCUMENTACAO.md
   historico/tarefas.md
@@ -318,6 +328,38 @@ Em bancos existentes, `0003` aplica a limpeza.
   inválidos/truncados são descartados ou recuperados de forma tolerante, e
   uma fence aberta durante o streaming mostra "Montando perguntas…".
 
+### 9.3 TreinAI
+
+- `treinai/index.html`: estrutura da página. Com login ativado, usa o mesmo
+  `requireAuth()` do OrganizAI.
+- `assets/js/treino/treinai.js`: telas de gerar, responder e corrigir. O HTML é
+  refeito a cada mudança, e todo texto da IA ou do aluno passa por `esc()`.
+  `/treinai#bloco=<id>` abre um bloco.
+- `assets/js/treino/blocos.js`: formato do bloco, nota e gravação. Os blocos
+  ficam só no navegador, em `organizaai.treinai.visitante.v1` (com login, a
+  chave ganha `:<id do usuário>`). Antes de gravar, a lista é relida para não
+  desfazer o que outra aba mudou. Blocos em formato inválido são ignorados.
+- Geração: a página envia à função `chat` `mode: "questoes"`, `content` (o
+  assunto, até 120 caracteres), `quantidade` (5 ou 10), `nivel` (`facil`,
+  `medio`, `dificil` ou `enem`) e `instrucoes` (até 300). A resposta é
+  `{"questoes":[{"enunciado","alternativas","correta","explicacao","tema"}]}`.
+- `supabase/functions/chat/questoes.ts`: instrução própria e conferência. A IA
+  escreve a explicação antes da resposta e devolve a alternativa certa como texto;
+  a função embaralha e calcula o índice, para o gabarito não depender da contagem
+  da IA. São recusadas questões incompletas, repetidas, com LaTeX, com
+  "todas as anteriores" ou com explicação que cite a letra. A função pede até
+  cinco por vez, com uma volta extra para repor as recusadas, e pode entregar
+  menos do que o pedido (a página avisa). Status: `422` para assunto que não
+  rende questões, `429` para limite e `502` para falha dos provedores.
+- A conferência cobre o formato, não o conteúdo: a IA pode errar um gabarito. Por
+  isso há "Questão com problema", que tira a questão da nota.
+- A correção é local. Refazer as erradas cria uma tentativa só com elas.
+- Ligações: os três últimos títulos do chat viram sugestão de assunto; "Explicar
+  no EstudAI" deixa a pergunta em `sessionStorage`
+  (`organizaai.estudai.pergunta.v1`), e o EstudAI a envia em uma conversa nova;
+  "Criar tarefas de revisão" usa `assets/js/core/tarefas.js` e cria uma lista com
+  o `id` e o nome do bloco.
+
 ## 10. Execução local
 
 ```bash
@@ -329,7 +371,7 @@ O servidor de desenvolvimento é um script Node sem dependências
 as mesmas regras da Vercel:
 
 - `redirects`: `/` → `307 Location: /ia/`;
-- `rewrites`: `/organizai` → `/index.html`;
+- `rewrites`: `/organizai` → `/index.html` e `/treinai` → `/treinai/index.html`;
 - `headers`: CSP e headers de segurança idênticos aos de produção.
 
 Abra `http://localhost:3000` — o redirecionamento leva ao EstudAI. O OrganizAI
@@ -346,7 +388,8 @@ npx supabase functions serve chat --env-file ./supabase/.env.local
 ### Testes
 
 `npm test` roda os testes de `tests/` no Chrome instalado, com o servidor local e
-a função `chat` simulada (`tests/apoio.js`). Rode antes de publicar.
+a função `chat` simulada (`tests/apoio.js`). `tests/funcao.js` carrega a função
+real com a IA e o banco simulados. Rode antes de publicar.
 
 ## 11. Deploy
 
@@ -367,7 +410,8 @@ Ao reativar a autenticação, aplique também as migrations com
 - Mantenha RLS habilitado em todas as tabelas.
 - No modo visitante, a função `chat` aceita chamadas sem JWT, mas valida
   `Origin`, limita o corpo da requisição, aplica cota por IP e ignora `retry`.
-  `needsTitle` acrescenta até dois pedidos curtos à IA na mesma requisição. Risco residual: o endpoint continua anônimo.
+  `needsTitle` acrescenta até dois pedidos curtos à IA na mesma requisição, e
+  `mode: "questoes"` faz até três. Risco residual: o endpoint continua anônimo.
 - `ALLOWED_ORIGINS` define as origens aceitas; sem ele, valem produção e
   localhost. `CHAT_RATE_LIMIT_MAX` (20) e `CHAT_RATE_LIMIT_WINDOW_SECONDS`
   (3600) controlam a cota via `0004_chat_rate_limit.sql`.
@@ -388,6 +432,7 @@ Ao reativar a autenticação, aplique também as migrations com
 | Tarefas/conversas somem | Outro navegador/origem | Usar o mesmo `localStorage` |
 | 401 no chat autenticado | Sessão expirada | Entrar novamente |
 | 502 no chat | Chaves/cota dos provedores | Revisar secrets e cotas |
+| TreinAI só mostra erro ao gerar | Função antiga, sem `mode: "questoes"` | Publicar `chat` atualizada |
 
 ## 14. Checklist de validação
 
@@ -403,6 +448,8 @@ Modo visitante (atual):
 - [ ] EstudAI abre direto e lista conversas locais.
 - [ ] Chat responde via função `chat` com `guest: true`.
 - [ ] Conversas locais persistem no `localStorage`.
+- [ ] TreinAI gera um bloco, corrige, refaz as erradas e mantém as respostas ao recarregar.
+- [ ] "Explicar no EstudAI" e "Criar tarefas de revisão" funcionam.
 
 Modo autenticado (quando reativado):
 

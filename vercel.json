@@ -10,6 +10,10 @@
     {
       "source": "/organizai",
       "destination": "/index.html"
+    },
+    {
+      "source": "/treinai",
+      "destination": "/treinai/index.html"
     }
   ],
   "headers": [

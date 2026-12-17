@@ -2,7 +2,9 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { BASE, CHAVES, PLANO, PERGUNTAS, iniciar, encerrar, abrir, dadosAntigos } = require('./apoio');
+const {
+  BASE, CHAVES, PLANO, PERGUNTAS, iniciar, encerrar, abrir, dadosAntigos, blocosDeTeste,
+} = require('./apoio');
 
 before(iniciar);
 after(encerrar);
@@ -33,6 +35,9 @@ test('navegar entre os módulos no celular', async () => {
   await barra.getByRole('link', { name: 'Tarefas' }).click();
   await p.locator('#sidebar').waitFor({ state: 'hidden' });
   assert.equal(await p.locator('.todo-main').evaluate((el) => el.inert), false);
+  await barra.getByRole('link', { name: 'Treinar' }).click();
+  await p.locator('.gerar').waitFor();
+  assert.ok(p.url().endsWith('/treinai'));
   await barra.getByRole('link', { name: 'Estudar' }).click();
   await p.locator('.chat-main').waitFor();
   assert.deepEqual(t.erros, []);
@@ -108,7 +113,7 @@ test('raiz leva ao EstudAI', async () => {
   await t.fechar();
 });
 
-for (const rota of ['/ia/', '/organizai']) {
+for (const rota of ['/ia/', '/organizai', '/treinai']) {
   test(`trocar e lembrar o tema em ${rota}`, async () => {
     const t = await abrir(rota, { contexto: { colorScheme: 'light' } });
     const inicial = await tema(t.pagina);
@@ -118,7 +123,7 @@ for (const rota of ['/ia/', '/organizai']) {
     await t.pagina.reload();
     assert.equal(await tema(t.pagina), trocado);
     await t.pagina.goto(BASE + (rota === '/ia/' ? '/organizai' : '/ia/'));
-    assert.equal(await tema(t.pagina), trocado, 'o tema vale para os dois módulos');
+    assert.equal(await tema(t.pagina), trocado, 'o tema vale para todos os módulos');
     await t.fechar();
   });
 
@@ -213,6 +218,33 @@ for (const tela of telas) {
     problemas.vazia = await conferirTela(vazia.pagina, toque);
     await vazia.fechar();
 
-    assert.deepEqual(problemas, { tarefas: [], conversa: [], vazia: [] });
+    const treino = await abrir('/treinai', {
+      celular: toque, contexto, dados: { ...dados, [CHAVES.blocos]: blocosDeTeste() }, respostas: [429],
+    });
+    const p = treino.pagina;
+    await p.locator('.recentes').waitFor();
+    problemas.gerar = await conferirTela(p, toque);
+    await p.fill('#assunto', 'Guerra Fria');
+    await p.click('#gerar');
+    await p.locator('.notice.error').waitFor();
+    problemas.erro = await conferirTela(p, toque);
+    const barraDeBlocos = p.locator('#abrirBlocos');
+    for (const [nome, espera] of [['Em andamento', '.alternativa'], ['Terminado', '.correcao[open]']]) {
+      if (await barraDeBlocos.isVisible()) {
+        await barraDeBlocos.click();
+      }
+      await p.locator('.conversation-item', { hasText: nome }).click();
+      await p.locator(espera).first().waitFor();
+      problemas[nome] = await conferirTela(p, toque);
+    }
+    if (await barraDeBlocos.isVisible()) {
+      await barraDeBlocos.click();
+      problemas.blocos = await conferirTela(p, toque);
+    }
+    await treino.fechar();
+
+    for (const [onde, lista] of Object.entries(problemas)) {
+      assert.deepEqual(lista, [], onde);
+    }
   });
 }

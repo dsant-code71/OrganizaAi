@@ -1,13 +1,14 @@
-# OrganizAI + EstudAI
+# OrganizAI + EstudAI + TreinAI
 
-Aplicação web estática com dois módulos:
+Aplicação web estática com três módulos:
 
 - **OrganizAI**: lista de tarefas local no modo visitante ou por usuário no Supabase.
 - **EstudAI**: assistente de estudos com IA — **plataforma principal**.
+- **TreinAI**: blocos de questões geradas por IA, para responder, corrigir e refazer.
 
 A URL raiz (`/`) redireciona para o EstudAI. O OrganizAI continua disponível em
-`/index.html` e no alias `/organizai`. A barra lateral (computador) e a barra
-inferior (celular) alternam entre os dois módulos.
+`/index.html` e no alias `/organizai`; o TreinAI fica em `/treinai`. A barra
+lateral (computador) e a barra inferior (celular) alternam entre os módulos.
 
 O fluxo de **Google OAuth** via Supabase Auth continua no projeto, mas está
 desativado por padrão. No modo atual (visitante), o app abre sem login e salva
@@ -30,6 +31,7 @@ Com `false`:
   `organizaai.lista-atual.v1`.
 - EstudAI abre direto e as conversas ficam em
   `organizaai.estudai.visitante.v1` no `localStorage`.
+- TreinAI abre direto e os blocos ficam em `organizaai.treinai.visitante.v1`.
 - A cor dos detalhes é escolhida no círculo colorido ao lado do botão de tema
   (paleta ou cor livre) e fica em `organizaai-cor-destaque` no `localStorage`, junto do tema.
 - O chat chama a Edge Function com `guest: true`, sem gravar no Postgres.
@@ -44,6 +46,11 @@ Com `false`:
 - EstudAI: cada resposta tem copiar/regenerar; mensagens enviadas podem ser
   editadas e reenviadas. Durante a geração, o botão de enviar vira parar. Em telas
   de toque, `Enter` quebra linha e só o botão envia.
+- TreinAI: escolha assunto, quantidade e nível. Os últimos títulos do chat
+  aparecem como sugestão de assunto. Dá para parar no meio e continuar depois.
+- TreinAI: no resultado, refaça só as erradas, crie tarefas de revisão (em uma
+  lista com o nome do bloco), peça explicação no EstudAI ou tire da nota uma
+  questão com problema.
 - OrganizAI: crie listas em **Nova lista** e alterne entre elas na barra lateral
   (no celular, em **Listas**). Todas podem ser renomeadas e excluídas. Cada conversa cujo plano
   é importado ganha uma lista com o título dela.
@@ -59,7 +66,7 @@ Para reativar a autenticação, configure o Google no Supabase e mude a flag par
 ## Arquitetura
 
 ```
-Navegador (index.html, login.html, ia/)
+Navegador (index.html, login.html, ia/, treinai/)
    │  supabase-js via CDN (publishable key pública)
    ├─ Modo visitante       localStorage + chat guest
    ├─ Supabase Auth        Google OAuth (quando reativado)
@@ -83,18 +90,24 @@ assets/
   css/auth.css                     Tela de entrada (login.html)
   css/todolist.css                 Lista de tarefas
   css/ia.css                       Estilos do chat
+  css/treinai.css                  Blocos de questões
   js/app-config.js                 Flag de auth, Supabase e base URL
   js/core/supabase-config.js       Cria o cliente Supabase
   js/core/icons.js                 Ícones Lucide
   js/core/theme.js                 Tema claro/escuro e cor dos detalhes
+  js/core/tarefas.js               Cria listas e tarefas a partir do EstudAI e do TreinAI
   js/auth/auth.js                  Sessão, perfil, conta e logout
   js/auth/login.js                 Fluxo OAuth e redirecionamento
   js/todo/todolist.js              CRUD de tarefas (local ou Supabase)
   js/todo/listas.js                Listas de tarefas (criar, abrir, renomear, excluir)
   js/ia/ia.js                      Conversas locais/Supabase, streaming e Markdown
   js/ia/config.js                  Adaptador público da configuração
+  js/treino/treinai.js             Telas do TreinAI
+  js/treino/blocos.js              Formato, nota e gravação dos blocos
 ia/
   index.html                       EstudAI — login + chat
+treinai/
+  index.html                       TreinAI — blocos de questões
 tests/                             Testes de ponta a ponta no Chrome
 supabase/
   config.toml
@@ -105,6 +118,7 @@ supabase/
   migrations/0005_task_lists.sql   Listas de tarefas por usuário
   functions/chat/index.ts          Proxy autenticado para IA (Groq/Gemini/OpenRouter)
   functions/chat/titulo.ts         Instrução e limpeza do título das conversas
+  functions/chat/questoes.ts       Instrução e conferência das questões do TreinAI
 docs/
   DOCUMENTACAO.md                  Documentação técnica atual
   historico/tarefas.md             Material didático histórico
@@ -151,7 +165,7 @@ npm test
 
 Os testes abrem o Chrome instalado na máquina, com a função de IA simulada: não
 gastam cota nem tocam no banco. Cobrem conversa, edição, regeneração, plano,
-perguntas, tarefas, desfazer, tema, contraste, navegação e telas de 320 a
+perguntas, blocos de questões, tarefas, desfazer, tema, contraste, navegação e telas de 320 a
 1280 px. É preciso internet, pois as bibliotecas vêm da CDN. Para usar outro
 navegador Chromium, defina `CHROME_PATH`.
 
@@ -183,7 +197,7 @@ npx supabase functions serve chat --env-file ./supabase/.env.local
 
 O site é estático e publicado pela Vercel a partir do GitHub
 `dsant-code71/OrganizaAi`. A Vercel publica `index.html`, `login.html`,
-`assets/` e `ia/`.
+`assets/`, `ia/` e `treinai/`.
 
 ## Modelo da IA
 
@@ -222,6 +236,10 @@ O site é estático e publicado pela Vercel a partir do GitHub
   checkboxes por alternativa, corrige localmente usando os índices de
   `corretas` após o envio e manda as respostas para a IA explicar acertos e
   erros. O gabarito nunca aparece fora do bloco JSON.
+- Com `mode: "questoes"`, a função devolve o bloco do TreinAI em JSON, sem
+  streaming. Ela pede até cinco questões por vez (um bloco de 10 usa dois
+  pedidos), recusa as incompletas ou repetidas, embaralha as alternativas e
+  tenta repor o que faltou. Cada bloco conta como uma requisição no limite de uso.
 - A cadeia é configurável:
 
 ```bash
@@ -272,6 +290,8 @@ npx supabase functions deploy chat --project-ref zuucmcmaexwvxypsgfks
 - **redirect_uri_mismatch**: revise as Redirect URLs e a URL de callback.
 - **Sessão expirada / 401**: entre novamente com Google.
 - **IA indisponível no modo visitante**: publique a função `chat` atualizada.
+- **TreinAI só mostra erro ao gerar**: publique a função `chat` atualizada; a
+  versão antiga não conhece `mode: "questoes"`.
 - **Tarefas/conversas somem**: o modo visitante salva por navegador e origem;
   outro navegador ou domínio terá outro `localStorage`.
 - **Erro 502 na função**: confira as chaves configuradas e a cota dos provedores.

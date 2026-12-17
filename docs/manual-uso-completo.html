@@ -156,18 +156,17 @@
 
 <section class="cover">
   <span class="kicker">Documento de uso · edição 1.0</span>
-  <h1>OrganizAI + EstudAI</h1>
+  <h1>OrganizAI + EstudAI + TreinAI</h1>
   <div class="subtitle">Manual de Uso Completo</div>
   <p class="lead">
     Guia prático para estudantes, visitantes e administradores técnicos. Abrange navegação,
-    conversas com IA, criação de tarefas, planos de estudo, quizzes, preferências, execução
+    conversas com IA, blocos de questões, criação de tarefas, planos de estudo, quizzes, preferências, execução
     local, ativação opcional de login e resolução de problemas.
   </p>
   <div class="badges">
-    <span class="badge">Versão 1.1</span>
-    <span class="badge">16/12/2026</span>
+    <span class="badge">Versão 1.2</span>
+    <span class="badge">17/12/2026</span>
     <span class="badge">Modo padrão: visitante</span>
-    <span class="badge">Commit 60d544d</span>
     <span class="badge">PT-BR</span>
   </div>
   <div class="meta">
@@ -175,6 +174,7 @@
     <div class="meta-item"><strong>Backend</strong> Supabase + Edge Function chat</div>
     <div class="meta-item"><strong>Entrada principal</strong> EstudAI em /ia/</div>
     <div class="meta-item"><strong>Lista de tarefas</strong> OrganizAI em /organizai</div>
+    <div class="meta-item"><strong>Questões</strong> TreinAI em /treinai</div>
     <div class="meta-item"><strong>Local recomendado</strong> npm run dev</div>
     <div class="meta-item"><strong>Dados locais</strong> navegador e origem atuais</div>
   </div>
@@ -195,19 +195,20 @@
     <div><a href="#m5"><span class="n">05</span> EstudAI: mensagens e respostas</a></div>
     <div><a href="#m6"><span class="n">06</span> Planos de estudo e tarefas</a></div>
     <div><a href="#m7"><span class="n">07</span> Perguntas e quizzes</a></div>
-    <div><a href="#m8"><span class="n">08</span> OrganizAI: lista de tarefas</a></div>
-    <div><a href="#m9"><span class="n">09</span> Tema, cor e preferências</a></div>
-    <div><a href="#m10"><span class="n">10</span> Atalhos de teclado</a></div>
-    <div><a href="#m11"><span class="n">11</span> Fluxos recomendados de estudo</a></div>
-    <div><a href="#m12"><span class="n">12</span> Execução local</a></div>
-    <div><a href="#m13"><span class="n">13</span> Guia administrativo</a></div>
-    <div><a href="#m14"><span class="n">14</span> Solução de problemas</a></div>
-    <div><a href="#m15"><span class="n">15</span> Perguntas frequentes</a></div>
-    <div><a href="#m16"><span class="n">16</span> Privacidade e bons hábitos</a></div>
+    <div><a href="#m8"><span class="n">08</span> TreinAI: blocos de questões</a></div>
+    <div><a href="#m9"><span class="n">09</span> OrganizAI: lista de tarefas</a></div>
+    <div><a href="#m10"><span class="n">10</span> Tema, cor e preferências</a></div>
+    <div><a href="#m11"><span class="n">11</span> Atalhos de teclado</a></div>
+    <div><a href="#m12"><span class="n">12</span> Fluxos recomendados de estudo</a></div>
+    <div><a href="#m13"><span class="n">13</span> Execução local</a></div>
+    <div><a href="#m14"><span class="n">14</span> Guia administrativo</a></div>
+    <div><a href="#m15"><span class="n">15</span> Solução de problemas</a></div>
+    <div><a href="#m16"><span class="n">16</span> Perguntas frequentes</a></div>
+    <div><a href="#m17"><span class="n">17</span> Privacidade e bons hábitos</a></div>
   </div>
   <div class="callout ok">
-    <strong>Comece aqui.</strong> Se você só quer usar a aplicação, leia os capítulos 1 a 11.
-    Os capítulos 12 e 13 são para quem vai executar, publicar ou administrar o sistema.
+    <strong>Comece aqui.</strong> Se você só quer usar a aplicação, leia os capítulos 1 a 12.
+    Os capítulos 13 e 14 são para quem vai executar, publicar ou administrar o sistema.
   </div>
 </section>
 
@@ -215,14 +216,15 @@
   <div class="chapter-no">01 · Introdução</div>
   <h1>Antes de começar</h1>
   <p>
-    O sistema reúne dois módulos em uma mesma experiência. O <strong>EstudAI</strong> é o
+    O sistema reúne três módulos em uma mesma experiência. O <strong>EstudAI</strong> é o
     assistente de estudos com IA e a plataforma principal. O <strong>OrganizAI</strong> é a
-    lista de tarefas usada para transformar planos em ações concretas.
+    lista de tarefas usada para transformar planos em ações concretas. O <strong>TreinAI</strong>
+    cria blocos de questões para você testar o que aprendeu.
   </p>
   <div class="grid three">
     <div class="card"><h4>EstudAI</h4><p>Tire dúvidas, peça resumos, exercícios, planos e quizzes. As respostas aparecem em streaming e podem ser copiadas, editadas ou regeneradas.</p></div>
     <div class="card"><h4>OrganizAI</h4><p>Adicione, priorize, conclua e remova tarefas. Ações destrutivas podem ser desfeitas por alguns segundos.</p></div>
-    <div class="card"><h4>Navegação única</h4><p>No computador, a barra lateral alterna entre os módulos. No celular, a barra inferior leva a Estudar, Tarefas e às conversas ou listas.</p></div>
+    <div class="card"><h4>TreinAI</h4><p>Gere blocos de questões, responda, corrija e refaça só as erradas. Na barra lateral ou inferior, você alterna entre os três módulos.</p></div>
   </div>
   <h3>Endereços</h3>
   <table>
@@ -231,6 +233,7 @@
       <tr><td>Local</td><td class="mono">http://localhost:3000/</td><td>Redireciona para o EstudAI</td></tr>
       <tr><td>EstudAI direto</td><td class="mono">/ia/</td><td>Abre o chat</td></tr>
       <tr><td>OrganizAI direto</td><td class="mono">/organizai</td><td>Abre a lista de tarefas</td></tr>
+      <tr><td>TreinAI direto</td><td class="mono">/treinai</td><td>Abre os blocos de questões</td></tr>
       <tr><td>Produção</td><td class="mono">https://organizai-dsant.vercel.app</td><td>Abre o EstudAI</td></tr>
     </tbody>
   </table>
@@ -257,6 +260,7 @@
       <tr><td>Conversas e mensagens</td><td class="mono">organizaai.estudai.visitante.v1</td></tr>
       <tr><td>Conversas fixadas</td><td class="mono">organizaai.estudai.fixadas.v1</td></tr>
       <tr><td>Listas de tarefas</td><td class="mono">organizaai.listas.visitante.v1</td></tr>
+      <tr><td>Blocos de questões</td><td class="mono">organizaai.treinai.visitante.v1</td></tr>
       <tr><td>Tema</td><td class="mono">organizaai-tema</td></tr>
       <tr><td>Cor de destaque</td><td class="mono">organizaai-cor-destaque</td></tr>
     </tbody>
@@ -264,13 +268,13 @@
   <div class="callout warn">
     <strong>Limites do modo visitante.</strong> Os dados existem apenas neste navegador e nesta
     origem. Outro navegador, outro dispositivo, modo privado ou domínio diferente terão dados
-    separados. Limpar os dados do site apaga tarefas e conversas.
+    separados. Limpar os dados do site apaga tarefas, conversas e blocos.
   </div>
   <h2>Modo autenticado — opcional</h2>
   <p>
     Quando a flag <span class="mono">ORGANIZAAI_AUTH_ENABLED</span> é <span class="mono">true</span>,
     o acesso passa a exigir Google via Supabase Auth. As tarefas e conversas são gravadas no
-    Postgres com isolamento por RLS; conversas fixadas continuam como preferência local.
+    Postgres com isolamento por RLS; conversas fixadas e blocos de questões continuam neste navegador.
   </p>
   <div class="flow">
     <div class="node"><b>Entrar</b>Google OAuth</div>
@@ -281,7 +285,7 @@
     <div class="arrow">→</div>
     <div class="node"><b>Dados</b>RLS por usuário</div>
   </div>
-  <p class="small">A ativação é uma decisão administrativa. Veja o capítulo 13.</p>
+  <p class="small">A ativação é uma decisão administrativa. Veja o capítulo 14.</p>
 </section>
 
 <section class="section" id="m3">
@@ -289,9 +293,9 @@
   <h1>Interface e navegação</h1>
   <h2>Trocar de módulo</h2>
   <ul>
-    <li>No computador, use <strong>EstudAI</strong> e <strong>OrganizAI</strong> no alto da barra lateral. O módulo atual fica em amarelo.</li>
-    <li>Abaixo, a barra lateral mostra as conversas no EstudAI e as listas de tarefas no OrganizAI.</li>
-    <li>No celular, a barra inferior tem <strong>Estudar</strong> e <strong>Tarefas</strong>. O primeiro botão é <strong>Conversas</strong> no EstudAI e <strong>Listas</strong> no OrganizAI.</li>
+    <li>No computador, use <strong>EstudAI</strong>, <strong>TreinAI</strong> e <strong>OrganizAI</strong> no alto da barra lateral. O módulo atual fica em amarelo.</li>
+    <li>Abaixo, a barra lateral mostra as conversas no EstudAI, os blocos no TreinAI e as listas de tarefas no OrganizAI.</li>
+    <li>No celular, a barra inferior tem <strong>Estudar</strong>, <strong>Treinar</strong> e <strong>Tarefas</strong>. O primeiro botão é <strong>Conversas</strong> no EstudAI, <strong>Blocos</strong> no TreinAI e <strong>Listas</strong> no OrganizAI.</li>
   </ul>
   <h2>Tela do EstudAI</h2>
   <table>
@@ -461,7 +465,47 @@ fração: a/b</div>
 </section>
 
 <section class="section" id="m8">
-  <div class="chapter-no">08 · OrganizAI</div>
+  <div class="chapter-no">08 · TreinAI</div>
+  <h1>Blocos de questões</h1>
+  <p>
+    O TreinAI monta blocos de questões de múltipla escolha sobre o assunto que você quiser.
+    Você responde no seu ritmo, corrige na hora e refaz o que errou.
+  </p>
+  <h2>Gerar um bloco</h2>
+  <ol class="steps">
+    <li>Abra <strong>TreinAI</strong> na barra lateral ou, no celular, toque em <strong>Treinar</strong>.</li>
+    <li>Digite o assunto ou escolha um dos últimos títulos do chat.</li>
+    <li>Escolha 5 ou 10 questões e o nível: Fácil, Médio, Difícil ou Estilo ENEM.</li>
+    <li>Se quiser, escreva instruções, como “sem cálculo”.</li>
+    <li>Clique em <strong>Gerar questões</strong>.</li>
+  </ol>
+  <h2>Responder</h2>
+  <ul>
+    <li>Marque uma alternativa e clique em <strong>Próxima</strong>. Para deixar para depois, use <strong>Pular</strong>.</li>
+    <li>Os números no alto levam a qualquer questão. As respondidas ficam sublinhadas em amarelo.</li>
+    <li>Pode fechar a página: o bloco guarda as respostas e a questão em que você parou.</li>
+    <li>Em <strong>Corrigir</strong>, o TreinAI avisa se faltou alguma questão.</li>
+  </ul>
+  <h2>Depois da correção</h2>
+  <table>
+    <thead><tr><th>Ação</th><th>O que faz</th></tr></thead>
+    <tbody>
+      <tr><td>Refazer as erradas</td><td>Começa uma tentativa só com as questões que você errou ou deixou em branco</td></tr>
+      <tr><td>Refazer o bloco</td><td>Começa uma tentativa com todas as questões</td></tr>
+      <tr><td>Criar tarefas de revisão</td><td>Cria no OrganizAI uma lista com o nome do bloco e uma tarefa por tema errado</td></tr>
+      <tr><td>Explicar no EstudAI</td><td>Abre uma conversa nova com a questão, o gabarito e a sua resposta</td></tr>
+      <tr><td>Questão com problema</td><td>Tira a questão da nota. Dá para voltar atrás</td></tr>
+    </tbody>
+  </table>
+  <p>Para renomear ou excluir um bloco, use o menu “...” ao lado dele. No computador, o lápis ao lado do título também renomeia.</p>
+  <div class="callout warn">
+    <strong>A IA pode errar.</strong> Se o gabarito parecer estranho, confira no seu material e use
+    <strong>Questão com problema</strong>.
+  </div>
+</section>
+
+<section class="section" id="m9">
+  <div class="chapter-no">09 · OrganizAI</div>
   <h1>Lista de tarefas</h1>
   <h2>Usar várias listas</h2>
   <ul>
@@ -506,12 +550,12 @@ fração: a/b</div>
   </ul>
 </section>
 
-<section class="section" id="m9">
-  <div class="chapter-no">09 · Preferências</div>
+<section class="section" id="m10">
+  <div class="chapter-no">10 · Preferências</div>
   <h1>Tema, cor e preferências</h1>
   <p>
     No computador, a cor e o tema ficam no rodapé da barra lateral. No celular, o tema fica no
-    alto da tela, e os dois ficam no rodapé da tela Listas ou Conversas. As escolhas são salvas no navegador.
+    alto da tela, e os dois ficam no rodapé da tela Conversas, Blocos ou Listas. As escolhas são salvas no navegador.
   </p>
   <h2>Tema claro e escuro</h2>
   <ul>
@@ -535,13 +579,13 @@ fração: a/b</div>
     </tbody>
   </table>
   <div class="callout">
-    <strong>Sincronização.</strong> Tema e cor são globais para os dois módulos porque usam as
+    <strong>Sincronização.</strong> Tema e cor são globais para os três módulos porque usam as
     mesmas chaves no <span class="mono">localStorage</span>.
   </div>
 </section>
 
-<section class="section" id="m10">
-  <div class="chapter-no">10 · Atalhos</div>
+<section class="section" id="m11">
+  <div class="chapter-no">11 · Atalhos</div>
   <h1>Atalhos de teclado</h1>
   <table>
     <thead><tr><th>Atalho</th><th>Onde</th><th>Ação</th></tr></thead>
@@ -560,8 +604,8 @@ fração: a/b</div>
   <p class="small">No macOS, use ⌘ onde o atalho indica Ctrl.</p>
 </section>
 
-<section class="section" id="m11">
-  <div class="chapter-no">11 · Rotina</div>
+<section class="section" id="m12">
+  <div class="chapter-no">12 · Rotina</div>
   <h1>Fluxos recomendados de estudo</h1>
   <h2>Fluxo rápido de revisão</h2>
   <ol class="steps">
@@ -593,8 +637,8 @@ fração: a/b</div>
   </div>
 </section>
 
-<section class="section" id="m12">
-  <div class="chapter-no">12 · Operação</div>
+<section class="section" id="m13">
+  <div class="chapter-no">13 · Operação</div>
   <h1>Execução local</h1>
   <h2>Iniciar o servidor</h2>
   <pre><code>npm run dev</code></pre>
@@ -630,8 +674,8 @@ fração: a/b</div>
   </div>
 </section>
 
-<section class="section" id="m13">
-  <div class="chapter-no">13 · Administração</div>
+<section class="section" id="m14">
+  <div class="chapter-no">14 · Administração</div>
   <h1>Guia administrativo</h1>
   <h2>Quando ativar o login</h2>
   <p>
@@ -692,8 +736,8 @@ npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,htt
   </p>
 </section>
 
-<section class="section" id="m14">
-  <div class="chapter-no">14 · Diagnóstico</div>
+<section class="section" id="m15">
+  <div class="chapter-no">15 · Diagnóstico</div>
   <h1>Solução de problemas</h1>
   <table>
     <thead><tr><th>Sintoma</th><th>Causa provável</th><th>O que fazer</th></tr></thead>
@@ -708,6 +752,7 @@ npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,htt
       <tr><td>Resposta truncada</td><td>Limite de segmentos, tokens ou tempo</td><td>Peça para continuar ou divida a pergunta</td></tr>
       <tr><td>Tarefas ou conversas sumiram</td><td>Dados locais por navegador/origem</td><td>Use o mesmo navegador e endereço; ative auth para sincronizar</td></tr>
       <tr><td> card de plano não aparece</td><td>Bloco inválido ou pedido sem plano</td><td>Peça explicitamente um plano, cronograma ou roteiro</td></tr>
+      <tr><td>TreinAI não gera questões</td><td>Função chat desatualizada ou limite de uso</td><td>Leia o aviso na tela; se não for limite, publique a função mais recente</td></tr>
       <tr><td>Quiz sem correção</td><td>Nenhuma alternativa marcada</td><td>Marque ao menos uma alternativa e envie</td></tr>
       <tr><td>Perfil não encontrado</td><td>Trigger de perfil não aplicado</td><td>Verifique <span class="mono">on_auth_user_created</span> e a migration 0002</td></tr>
     </tbody>
@@ -719,8 +764,8 @@ npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,htt
   </div>
 </section>
 
-<section class="section" id="m15">
-  <div class="chapter-no">15 · FAQ</div>
+<section class="section" id="m16">
+  <div class="chapter-no">16 · FAQ</div>
   <h1>Perguntas frequentes</h1>
   <h3>Preciso criar conta para usar?</h3>
   <p>Não. No modo padrão, a aplicação abre como visitante. A conta só é necessária se a flag de autenticação for ativada.</p>
@@ -734,18 +779,20 @@ npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,htt
   <p>Peça um plano, marque os tópicos no card e clique em Adicionar tarefas. Depois clique em Ver tarefas.</p>
   <h3>O quiz mostra o gabarito antes de eu responder?</h3>
   <p>Não. O gabarito fica no bloco estruturado processado pelo frontend. A correção aparece depois do envio.</p>
+  <h3>Qual é a diferença entre o quiz do chat e o TreinAI?</h3>
+  <p>O quiz faz parte da conversa e é respondido uma vez. No TreinAI, o bloco fica guardado, pode ser refeito e mostra a nota de cada tentativa.</p>
   <h3>Posso editar uma resposta da IA?</h3>
   <p>Não diretamente. Você pode copiar, regenerar ou editar sua própria mensagem e reenviar, o que gera uma nova resposta.</p>
   <h3>Como troco a cor do tema?</h3>
-  <p>Clique no círculo colorido, ao lado do botão de tema, e escolha uma cor pronta ou livre. A mudança vale para os dois módulos.</p>
+  <p>Clique no círculo colorido, ao lado do botão de tema, e escolha uma cor pronta ou livre. A mudança vale para os três módulos.</p>
   <h3>Quais modelos são usados?</h3>
   <p>A cadeia padrão começa com Groq, segue com Gemini e termina com OpenRouter. O administrador pode alterar a cadeia por secrets.</p>
   <h3>Posso fazer push do repositório?</h3>
   <p>Somente se o usuário pedir explicitamente. A regra atual do projeto limita operações Git a commit local.</p>
 </section>
 
-<section class="section" id="m16">
-  <div class="chapter-no">16 · Boas práticas</div>
+<section class="section" id="m17">
+  <div class="chapter-no">17 · Boas práticas</div>
   <h1>Privacidade e bons hábitos</h1>
   <ul>
     <li>Não compartilhe links de conversas que contenham informações sensíveis.</li>

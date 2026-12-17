@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>TreinAI · Blocos de Questões</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <script src="/assets/js/app-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
+    <script src="/assets/js/core/icons.js"></script>
+    <script src="/assets/js/core/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+    <link rel="stylesheet" href="/assets/css/treinai.css" />
+  </head>
+  <body>
+    <div id="authLoading" class="auth-loading" role="status" aria-live="polite">Carregando...</div>
+
+    <div class="app treino-app">
+      <aside id="sidebar" class="sidebar" aria-label="Navegação e blocos">
+        <nav class="troca" aria-label="Módulos">
+          <a href="/ia/">EstudAI</a>
+          <a href="/treinai" aria-current="page">TreinAI</a>
+          <a href="/organizai">OrganizAI</a>
+        </nav>
+        <div class="sidebar-header">
+          <h2 class="sidebar-title">Blocos</h2>
+          <button id="novo" type="button" class="btn-new">
+            <i data-icon="plus" aria-hidden="true"></i>
+            <span>Novo<span class="so-computador"> bloco</span></span>
+          </button>
+        </div>
+        <nav id="blocos" class="conversations-list" aria-label="Blocos de questões"></nav>
+        <div class="sidebar-footer">
+          <div id="userMenu" class="user-menu" role="group" aria-label="Conta"></div>
+          <div id="accentSlot"></div>
+          <div id="themeSlot"></div>
+        </div>
+      </aside>
+
+      <div class="principal">
+        <header class="topo">
+          <p id="nome">Novo bloco</p>
+          <button id="lapis" type="button" class="icon-btn" aria-label="Renomear bloco" title="Renomear bloco" hidden>
+            <i data-icon="pencil" aria-hidden="true"></i>
+          </button>
+          <div id="headerThemeSlot" class="so-celular"></div>
+        </header>
+        <main id="rolagem" class="rolagem"></main>
+        <footer id="rodape" class="rodape" hidden></footer>
+      </div>
+
+      <nav class="barra-nav" aria-label="Principal">
+        <button id="abrirBlocos" type="button" aria-controls="sidebar" aria-expanded="false"><span class="barra-nav-icone"><i data-icon="align-left" aria-hidden="true"></i></span>Blocos</button>
+        <a href="/ia/"><span class="barra-nav-icone"><i data-icon="message-square" aria-hidden="true"></i></span>Estudar</a>
+        <a id="navTreinar" href="/treinai" aria-current="page"><span class="barra-nav-icone"><i data-icon="circle-help" aria-hidden="true"></i></span>Treinar</a>
+        <a href="/organizai"><span class="barra-nav-icone"><i data-icon="list-todo" aria-hidden="true"></i></span>Tarefas</a>
+      </nav>
+
+      <div id="aviso" class="aviso" role="status"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
+    <script src="/assets/js/core/supabase-config.js"></script>
+    <script src="/assets/js/auth/auth.js"></script>
+    <script type="module" src="/assets/js/treino/treinai.js"></script>
+  </body>
+</html>
