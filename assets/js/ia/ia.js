@@ -228,6 +228,9 @@ function normalizarErroVisivel(texto) {
 // Mesma chave usada por assets/js/todo/todolist.js (organizaai.tarefas.visitante.v1).
 // Alterou aqui? Altere lá também.
 const CHAVE_TAREFAS_VISITANTE = "organizaai.tarefas.visitante.v1";
+// Mesma chave e mesmo limite de nome usados por assets/js/todo/listas.js.
+const CHAVE_LISTAS_VISITANTE = "organizaai.listas.visitante.v1";
+const TAMANHO_NOME_LISTA = 60;
 
 function normalizarPrioridadePlano(valor) {
   const bruto = String(valor ?? "").trim().toLowerCase();
@@ -561,7 +564,97 @@ function montarMensagemRespostas(perguntas, selecionadas) {
   return linhas.join("\n");
 }
 
-async function adicionarTarefasDoPlano(itens) {
+function nomeDeLista(titulo) {
+  return titulo.slice(0, TAMANHO_NOME_LISTA).trim();
+}
+
+function lerListasLocais() {
+  try {
+    const dados = JSON.parse(window.localStorage.getItem(CHAVE_LISTAS_VISITANTE) || "[]");
+    return Array.isArray(dados) ? dados : [];
+  } catch {
+    return [];
+  }
+}
+
+// Cada conversa tem uma lista própria no OrganizAI, com o mesmo id da conversa.
+// Devolve null quando o banco ainda não tem listas (migration 0005).
+async function garantirListaDaConversa(conversa) {
+  const nome = nomeDeLista(conversa.title);
+
+  if (!AUTH_ENABLED) {
+    const listas = lerListasLocais();
+    const existente = listas.find((lista) => lista?.id === conversa.id);
+
+    if (existente) {
+      return existente;
+    }
+
+    const nova = { id: conversa.id, nome };
+    window.localStorage.setItem(CHAVE_LISTAS_VISITANTE, JSON.stringify([...listas, nova]));
+    return nova;
+  }
+
+  const { data, error } = await supabase
+    .from("task_lists")
+    .select("id, nome")
+    .eq("id", conversa.id)
+    .maybeSingle();
+
+  if (error) {
+    if (["42P01", "PGRST205"].includes(error.code)) {
+      return null;
+    }
+    throw error;
+  }
+
+  if (data) {
+    return data;
+  }
+
+  const { error: erroInsert } = await supabase
+    .from("task_lists")
+    .insert({ id: conversa.id, user_id: state.session.user.id, nome });
+
+  if (erroInsert) {
+    throw erroInsert;
+  }
+
+  return { id: conversa.id, nome };
+}
+
+// A lista acompanha o título da conversa até o aluno dar outro nome a ela.
+async function renomearListaDaConversa(id, tituloAnterior, titulo) {
+  const anterior = nomeDeLista(tituloAnterior);
+  const nome = nomeDeLista(titulo);
+
+  try {
+    if (!AUTH_ENABLED) {
+      const listas = lerListasLocais();
+      const lista = listas.find((item) => item?.id === id && item.nome === anterior);
+
+      if (lista) {
+        lista.nome = nome;
+        window.localStorage.setItem(CHAVE_LISTAS_VISITANTE, JSON.stringify(listas));
+      }
+      return;
+    }
+
+    const { error } = await supabase
+      .from("task_lists")
+      .update({ nome })
+      .eq("id", id)
+      .eq("nome", anterior);
+
+    if (error && !["42P01", "PGRST205"].includes(error.code)) {
+      throw error;
+    }
+  } catch (erro) {
+    console.error("Não foi possível atualizar o nome da lista.", erro);
+  }
+}
+
+async function adicionarTarefasDoPlano(itens, listaId) {
   if (!itens.length) {
     return 0;
   }
@@ -592,6 +685,7 @@ async function adicionarTarefasDoPlano(itens) {
         prioridade: item.prioridade,
         ordem,
         criadoEm: base + ordem,
+        listaId,
       });
     }
 
@@ -616,6 +710,7 @@ async function adicionarTarefasDoPlano(itens) {
     concluida: false,
     prioridade: item.prioridade === "média" ? "media" : item.prioridade,
     ordem: (isFinite(maior) ? maior : 0) + indice + 1,
+    ...(listaId ? { list_id: listaId } : {}),
   }));
 
   const { error: erroInsert } = await supabase.from("tasks").insert(registros);
@@ -726,7 +821,7 @@ function montarCardPlano(plano, estado) {
 
     if (estado.resultado.tipo === "ok") {
       const link = document.createElement("a");
-      link.href = "/organizai#lista=padrao";
+      link.href = `/organizai#lista=${encodeURIComponent(estado.resultado.listaId)}`;
       link.textContent = "Ver tarefas";
       resultado.appendChild(link);
     }
@@ -754,6 +849,8 @@ function montarCardPlano(plano, estado) {
   atualizarBotao();
 
   botao.addEventListener("click", async () => {
+    const conversa = state.conversations.find((item) => item.id === state.currentId);
+
     estado.enviando = true;
     atualizarBotao();
 
@@ -762,10 +859,12 @@ function montarCardPlano(plano, estado) {
       .filter((_, indice) => estado.marcados.has(indice));
 
     try {
-      const quantidade = await adicionarTarefasDoPlano(itens);
+      const destino = await garantirListaDaConversa(conversa);
+      const quantidade = await adicionarTarefasDoPlano(itens, destino?.id);
       estado.resultado = {
         tipo: "ok",
-        texto: `${quantidade} ${quantidade > 1 ? "tarefas adicionadas" : "tarefa adicionada"} em Minhas tarefas.`,
+        texto: `${quantidade} ${quantidade > 1 ? "tarefas adicionadas" : "tarefa adicionada"} em ${destino?.nome ?? "Minhas tarefas"}.`,
+        listaId: destino?.id ?? "padrao",
       };
     } catch (erro) {
       console.error("Não foi possível adicionar as tarefas do plano.", erro);
@@ -1731,6 +1830,7 @@ async function aplicarTitulo(conversationId, title) {
     return;
   }
 
+  const tituloAnterior = conversation.title;
   conversation.title = title.trim();
 
   if (state.currentId === conversationId) {
@@ -1743,6 +1843,7 @@ async function aplicarTitulo(conversationId, title) {
     conversation.updated_at = new Date().toISOString();
     salvarConversasLocais();
     renderConversations();
+    await renomearListaDaConversa(conversationId, tituloAnterior, conversation.title);
     return;
   }
 
@@ -1753,6 +1854,7 @@ async function aplicarTitulo(conversationId, title) {
 
   if (!error) {
     renderConversations();
+    await renomearListaDaConversa(conversationId, tituloAnterior, conversation.title);
   }
 }
 

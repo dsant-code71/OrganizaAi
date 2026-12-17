@@ -45,7 +45,8 @@ Com `false`:
   editadas e reenviadas. Durante a geração, o botão de enviar vira parar. Em telas
   de toque, `Enter` quebra linha e só o botão envia.
 - OrganizAI: crie listas em **Nova lista** e alterne entre elas na barra lateral
-  (no celular, em **Listas**). "Minhas tarefas" é fixa e recebe os planos da IA.
+  (no celular, em **Listas**). "Minhas tarefas" é fixa. Cada conversa cujo plano
+  é importado ganha uma lista com o título dela.
 - OrganizAI: `Ctrl + Enter` adiciona a tarefa; remover, concluir ou limpar a
   lista mostra um aviso com **Desfazer**. O título mostra quantas faltam, e as
   concluídas descem para o fim da lista (só na tela; a ordem salva não muda).

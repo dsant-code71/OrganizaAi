@@ -239,8 +239,9 @@ Em bancos existentes, `0003` aplica a limpeza.
 - `assets/js/todo/listas.js`: cria, abre, renomeia e exclui listas. No modo
   visitante, elas ficam em `organizaai.listas.visitante.v1` e a tarefa guarda
   `listaId`; sem esse campo (ou com uma lista que não existe mais), ela aparece
-  em "Minhas tarefas". `/organizai#lista=<id>` abre uma lista (o card de plano
-  usa `#lista=padrao`).
+  em "Minhas tarefas". `/organizai#lista=<id>` abre uma lista. Um plano importado vai
+  para a lista da conversa, que tem o mesmo `id` dela e acompanha o título até o
+  aluno renomear a lista. Sem a migration 0005, ele vai para "Minhas tarefas".
 - `assets/js/auth/auth.js`: valida a sessão e monta conta e preferências.
 - `assets/js/core/theme.js`: tema claro/escuro e cor dos detalhes persistidos em
   `localStorage` (`organizaai-tema` e `organizaai-cor-destaque`). A cor de
