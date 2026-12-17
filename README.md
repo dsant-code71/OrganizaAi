@@ -118,6 +118,8 @@ supabase/
   migrations/0005_task_lists.sql   Listas de tarefas por usuário
   functions/chat/index.ts          Proxy autenticado para IA (Groq/Gemini/OpenRouter)
   functions/chat/titulo.ts         Instrução e limpeza do título das conversas
+  functions/chat/provedores.ts     Cadeia de modelos gratuitos e fila por limite de uso
+  functions/chat/contexto.ts       O que cada provedor recebe da conversa
   functions/chat/questoes.ts       Instrução e conferência das questões do TreinAI
 docs/
   DOCUMENTACAO.md                  Documentação técnica atual
@@ -211,7 +213,13 @@ O site é estático e publicado pela Vercel a partir do GitHub
 - No Groq, `openai/gpt-oss-*` usa `reasoning_effort=low` e `qwen/*` desativa o
   raciocínio por padrão para poupar tokens. Ajuste com
   `GROQ_REASONING_EFFORT`.
-- `429` em um provedor agora tenta o próximo da cadeia em vez de encerrar.
+- Troca automática: limite esgotado, erro ou resposta vazia passam para o próximo
+  modelo da cadeia, com a mesma conversa. Se o provedor cair no meio, o próximo
+  continua do último trecho completo. Quem ficou sem cota vai para o fim da fila
+  pelo tempo que o provedor indicar (até uma hora).
+- Só modelos gratuitos: no OpenRouter, apenas `openrouter/free` e os terminados em
+  `:free`. No Groq e no Gemini, o uso é gratuito enquanto a conta não tiver
+  cobrança ativada; isso se controla no painel de cada um.
 - Respostas longas são divididas em segmentos e continuadas automaticamente:
   a função detecta o marcador `[[CONTINUE]]` escrito pela IA, cortes por limite
   de tokens (`finish_reason=length`) e o limite suave por segmento (~80%),

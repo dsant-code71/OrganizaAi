@@ -715,13 +715,14 @@ npx supabase secrets set GROQ_API_KEY=... GEMINI_API_KEY=... --project-ref &lt;P
 npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,http://localhost:3000" --project-ref &lt;PROJECT_REF&gt;</code></pre>
   <h2>Cadeia de modelos</h2>
   <p>
-    A cadeia padrão tenta Groq, depois Gemini e por fim OpenRouter. Para personalizar:
+    A cadeia padrão tenta Groq, depois Gemini e por fim OpenRouter, sempre com modelos gratuitos.
+    Quando um limite acaba, o próximo assume com a mesma conversa. Para personalizar:
   </p>
   <pre><code>npx supabase secrets set AI_CHAIN="groq:openai/gpt-oss-120b,gemini:gemini-3.8-flash" --project-ref &lt;PROJECT_REF&gt;</code></pre>
   <p>
     Para forçar um modelo Gemini específico sem trocar toda a cadeia, use
-    <span class="mono">GEMINI_MODEL</span>. O provedor DeepSeek é suportado no código por meio de
-    <span class="mono">DEEPSEEK_API_KEY</span>, mas não faz parte da cadeia padrão.
+    <span class="mono">GEMINI_MODEL</span>. No OpenRouter, só são aceitos modelos gratuitos
+    (<span class="mono">openrouter/free</span> ou terminados em <span class="mono">:free</span>).
   </p>
   <div class="callout danger">
     <strong>Nunca faça push por acidente.</strong> O limite definido para este projeto é commit
@@ -786,7 +787,7 @@ npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,htt
   <h3>Como troco a cor do tema?</h3>
   <p>Clique no círculo colorido, ao lado do botão de tema, e escolha uma cor pronta ou livre. A mudança vale para os três módulos.</p>
   <h3>Quais modelos são usados?</h3>
-  <p>A cadeia padrão começa com Groq, segue com Gemini e termina com OpenRouter. O administrador pode alterar a cadeia por secrets.</p>
+  <p>A cadeia padrão começa com Groq, segue com Gemini e termina com OpenRouter. A troca é automática quando um limite acaba, e a conversa continua de onde estava. O administrador pode alterar a cadeia por secrets.</p>
   <h3>Posso fazer push do repositório?</h3>
   <p>Somente se o usuário pedir explicitamente. A regra atual do projeto limita operações Git a commit local.</p>
 </section>

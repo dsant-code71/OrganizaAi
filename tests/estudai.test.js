@@ -164,7 +164,7 @@ test('erro da IA permite tentar novamente', async () => {
 test('limite diário mostra aviso', async () => {
   const t = await abrir('/ia/', { respostas: [429] });
   await enviar(t.pagina, 'Oi');
-  await t.pagina.locator('.msg-error', { hasText: 'Limite diário' }).waitFor();
+  await t.pagina.locator('.msg-error', { hasText: 'limite gratuito da IA acabou' }).waitFor();
   await t.fechar();
 });
 

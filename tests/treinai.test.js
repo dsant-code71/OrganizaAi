@@ -305,7 +305,7 @@ test('erro na geração mantém o que foi preenchido e permite tentar de novo', 
   const p = t.pagina;
   await p.fill('#assunto', 'Guerra Fria');
   await p.click('#gerar');
-  await p.getByText('O limite de uso da IA foi atingido').waitFor();
+  await p.getByText('O limite gratuito da IA acabou').waitFor();
   assert.equal(await p.inputValue('#assunto'), 'Guerra Fria');
   await p.getByRole('button', { name: 'Tentar de novo' }).click();
   await p.getByText('Tente descrever de outro jeito').waitFor();

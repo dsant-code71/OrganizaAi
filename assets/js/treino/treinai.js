@@ -393,10 +393,14 @@ function mensagemDeErro({ status, motivo }) {
     return "O TreinAI só cria blocos sobre conteúdos de estudo. Digite uma matéria ou um tema, como “ciclo da água”.";
   }
 
+  if (motivo === "limite-por-hora") {
+    return "Você atingiu o limite de pedidos por hora. Tente de novo em até uma hora; o que você preencheu continua aqui.";
+  }
+
   return {
     401: "Sua sessão expirou. Entre novamente para gerar questões.",
     422: "Não consegui montar questões sobre esse assunto. Tente descrever de outro jeito.",
-    429: "O limite de uso da IA foi atingido. Tente de novo mais tarde; o que você preencheu continua aqui.",
+    429: "O limite gratuito da IA acabou em todos os provedores. Tente de novo mais tarde; o que você preencheu continua aqui.",
   }[status] || "Não foi possível gerar as questões agora. Tente de novo em instantes.";
 }
 

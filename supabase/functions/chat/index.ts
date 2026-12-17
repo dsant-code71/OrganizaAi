@@ -21,6 +21,18 @@ import {
   type Questao,
   QUESTOES_POR_VEZ,
 } from "./questoes.ts";
+import { type ChatMessage, mensagensDeContinuacao, trimMessages } from "./contexto.ts";
+import {
+  type Candidate,
+  DEFAULT_CHAIN,
+  descansar,
+  ErroProvedor,
+  erroDoStream,
+  ordenar,
+  parseChain,
+  type Provider,
+  semCota,
+} from "./provedores.ts";
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://organizai-dsant.vercel.app",
@@ -54,9 +66,6 @@ function corsHeaders(req: Request): Record<string, string> {
   return headers;
 }
 
-type Provider = "gemini" | "groq" | "openrouter" | "deepseek";
-type Candidate = { provider: Provider; model: string };
-type ChatMessage = { role: string; content: string };
 type Usage = {
   promptTokens?: number;
   completionTokens?: number;
@@ -68,7 +77,7 @@ type PromptOptions = { system?: string; temperature?: number; effort?: "medium" 
 type StreamState = { finishReason?: string };
 type Boundary = { index: number; fenceOpen: boolean };
 type OpenUpstreamResult =
-  | { ok: true; upstream: Response; candidate: Candidate }
+  | { ok: true; texto: AsyncGenerator<string>; state: StreamState; candidate: Candidate }
   | { ok: false; quotaExceeded: boolean; detail: string };
 
 const MAX_INPUT_CHARS = 4000;
@@ -94,21 +103,9 @@ const SYSTEM_INSTRUCTION = [
   "Se ainda houver conteúdo para continuar, escreva exatamente [[CONTINUE]] na última linha da sua resposta, sem deixar tabelas ou blocos de código abertos. Caso a resposta esteja completa, não escreva o marcador.",
 ].join(" ");
 
-const VALID_PROVIDERS = new Set<Provider>(["gemini", "groq", "openrouter", "deepseek"]);
-
-const DEFAULT_CHAIN: Candidate[] = [
-  { provider: "groq", model: "openai/gpt-oss-120b" },
-  { provider: "groq", model: "qwen/qwen3.8-27b" },
-  { provider: "groq", model: "openai/gpt-oss-20b" },
-  { provider: "gemini", model: "gemini-3.8-flash" },
-  { provider: "gemini", model: "gemini-3.5-flash-lite" },
-  { provider: "openrouter", model: "openrouter/free" },
-];
-
 const OPENAI_BASE_URLS: Record<Exclude<Provider, "gemini">, string> = {
   groq: "https://api.groq.com/openai/v1/chat/completions",
   openrouter: "https://openrouter.ai/api/v1/chat/completions",
-  deepseek: "https://api.deepseek.com/chat/completions",
 };
 
 function envInt(name: string, fallback: number, min: number, max: number): number {
@@ -134,8 +131,6 @@ const MAX_SEGMENTS = envInt("AI_MAX_SEGMENTS", 8, 1, 20);
 const CONTINUATION_MAX_MS = envInt("AI_CONTINUATION_DEADLINE_MS", 120000, 30000, 300000);
 const SEGMENT_SOFT_TOKEN_RATIO = 0.8;
 const CONTINUATION_MARKER = "[[CONTINUE]]";
-const CONTINUE_INSTRUCTION =
-  "Continue exatamente de onde a resposta anterior parou, sem repetir o conteúdo já escrito. Mantenha a mesma formatação em Markdown. Não escreva o marcador [[CONTINUE]] se a resposta estiver completa.";
 const MAX_HISTORY_CHARS = envInt("AI_HISTORY_MAX_CHARS", 6000, 1000, 20000);
 const RATE_LIMIT_MAX = envInt("CHAT_RATE_LIMIT_MAX", 20, 1, 1000);
 const RATE_LIMIT_WINDOW_SECONDS = envInt("CHAT_RATE_LIMIT_WINDOW_SECONDS", 3600, 60, 86400);
@@ -205,36 +200,13 @@ function getProviderKey(provider: Provider): string | undefined {
       return Deno.env.get("GROQ_API_KEY") ?? undefined;
     case "openrouter":
       return Deno.env.get("OPENROUTER_API_KEY") ?? undefined;
-    case "deepseek":
-      return Deno.env.get("DEEPSEEK_API_KEY") ?? undefined;
   }
-}
-
-function parseChain(raw: string): Candidate[] {
-  return raw
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .flatMap((part) => {
-      const separator = part.indexOf(":");
-      if (separator <= 0 || separator === part.length - 1) {
-        return [];
-      }
-
-      const provider = part.slice(0, separator).trim().toLowerCase() as Provider;
-      const model = part.slice(separator + 1).trim();
-
-      if (!VALID_PROVIDERS.has(provider) || !model) {
-        return [];
-      }
-
-      return [{ provider, model }];
-    });
 }
 
 function resolveChain(): Candidate[] {
   const raw = Deno.env.get("AI_CHAIN")?.trim();
-  const configured = raw ? parseChain(raw) : null;
+  const lida = raw ? parseChain(raw) : [];
+  const configured = lida.length > 0 ? lida : null;
   const chain = configured ?? [...DEFAULT_CHAIN];
   const legacyModel = Deno.env.get("GEMINI_MODEL")?.trim();
 
@@ -258,31 +230,6 @@ function resolveChain(): Candidate[] {
     seen.add(key);
     return true;
   });
-}
-
-function trimMessages(messages: ChatMessage[], maxChars: number): ChatMessage[] {
-  const kept: ChatMessage[] = [];
-  let total = 0;
-
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index];
-    const content = message.content.length > MAX_INPUT_CHARS
-      ? message.content.slice(0, MAX_INPUT_CHARS)
-      : message.content;
-
-    if (kept.length > 0 && total + content.length > maxChars) {
-      break;
-    }
-
-    kept.unshift({ role: message.role, content });
-    total += content.length;
-  }
-
-  while (kept.length > 1 && kept[0].role === "assistant") {
-    kept.shift();
-  }
-
-  return kept;
 }
 
 function isLengthFinish(reason?: string): boolean {
@@ -575,23 +522,31 @@ async function* streamGemini(
           continue;
         }
 
+        let parsed;
+
         try {
-          const parsed = JSON.parse(data);
-          applyGeminiUsage(parsed?.usageMetadata, usage);
-
-          const finishReason = parsed?.candidates?.[0]?.finishReason;
-          if (typeof finishReason === "string") {
-            state.finishReason = finishReason;
-          }
-
-          const parts = parsed?.candidates?.[0]?.content?.parts ?? [];
-          for (const part of parts) {
-            if (typeof part?.text === "string" && part.text.length > 0) {
-              yield part.text;
-            }
-          }
+          parsed = JSON.parse(data);
         } catch {
           // ignora chunks malformados
+          continue;
+        }
+
+        if (parsed?.error) {
+          throw erroDoStream(parsed.error);
+        }
+
+        applyGeminiUsage(parsed?.usageMetadata, usage);
+
+        const finishReason = parsed?.candidates?.[0]?.finishReason;
+        if (typeof finishReason === "string") {
+          state.finishReason = finishReason;
+        }
+
+        const parts = parsed?.candidates?.[0]?.content?.parts ?? [];
+        for (const part of parts) {
+          if (typeof part?.text === "string" && part.text.length > 0) {
+            yield part.text;
+          }
         }
       }
     }
@@ -639,32 +594,40 @@ async function* streamOpenAI(
           continue;
         }
 
+        let parsed;
+
         try {
-          const parsed = JSON.parse(data);
-          applyOpenAIUsage(parsed?.x_groq?.usage, usage);
-          applyOpenAIUsage(parsed?.usage, usage);
-
-          const finishReason = parsed?.choices?.[0]?.finish_reason;
-          if (typeof finishReason === "string") {
-            state.finishReason = finishReason;
-          }
-
-          const delta = parsed?.choices?.[0]?.delta;
-          let text = "";
-
-          if (typeof delta?.content === "string") {
-            text = delta.content;
-          } else if (Array.isArray(delta?.content)) {
-            text = delta.content
-              .map((part: Record<string, unknown>) => typeof part?.text === "string" ? part.text : "")
-              .join("");
-          }
-
-          if (text.length > 0) {
-            yield text;
-          }
+          parsed = JSON.parse(data);
         } catch {
           // ignora chunks malformados
+          continue;
+        }
+
+        if (parsed?.error) {
+          throw erroDoStream(parsed.error);
+        }
+
+        applyOpenAIUsage(parsed?.x_groq?.usage, usage);
+        applyOpenAIUsage(parsed?.usage, usage);
+
+        const finishReason = parsed?.choices?.[0]?.finish_reason;
+        if (typeof finishReason === "string") {
+          state.finishReason = finishReason;
+        }
+
+        const delta = parsed?.choices?.[0]?.delta;
+        let text = "";
+
+        if (typeof delta?.content === "string") {
+          text = delta.content;
+        } else if (Array.isArray(delta?.content)) {
+          text = delta.content
+            .map((part: Record<string, unknown>) => typeof part?.text === "string" ? part.text : "")
+            .join("");
+        }
+
+        if (text.length > 0) {
+          yield text;
         }
       }
     }
@@ -675,6 +638,24 @@ async function* streamOpenAI(
       // ignore
     }
   }
+}
+
+async function* comPrimeiro(primeiro: string, resto: AsyncGenerator<string>): AsyncGenerator<string> {
+  try {
+    yield primeiro;
+    yield* resto;
+  } finally {
+    // Fecha a conexão mesmo quando a leitura para no primeiro pedaço.
+    await resto.return(undefined);
+  }
+}
+
+// Falha depois que a resposta começou: registra, põe o modelo no fim da fila e devolve o status.
+function registrarQueda(candidate: Candidate, error: unknown): number {
+  const status = error instanceof ErroProvedor ? error.status : 500;
+  console.error(`${candidate.provider}:${candidate.model} parou de responder:`, String(error).slice(0, 300));
+  descansar(candidate, status);
+  return status;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -857,7 +838,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     : `user:${userId}`;
 
   if (!await allowsRequest(supabaseUrl, anonKey, rateKey)) {
-    return respond({ error: "Limite de uso atingido. Tente novamente mais tarde." }, 429);
+    return respond(
+      { error: "Limite de pedidos por hora atingido. Tente novamente mais tarde.", motivo: "limite-por-hora" },
+      429,
+    );
   }
 
   const pending: ChatMessage[] = history.map((message) => ({
@@ -875,16 +859,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const startedAt = Date.now();
   const streamDeadline = startedAt + CONTINUATION_MAX_MS;
 
+  // Abre a resposta no primeiro provedor que começar a escrever. Limite, erro ou resposta
+  // vazia passam para o próximo, com as mesmas mensagens.
   const openUpstream = async (
     requestMessages: ChatMessage[],
     deadline: number,
-    maxTokens?: number,
-    options?: PromptOptions,
+    { maxTokens, options, usage = {} }: { maxTokens?: number; options?: PromptOptions; usage?: Usage } = {},
   ): Promise<OpenUpstreamResult> => {
     let lastDetail = "";
     let quotaExceeded = false;
 
-    for (const candidate of chain) {
+    for (const candidate of ordenar(chain)) {
       if (Date.now() > deadline) {
         lastDetail = "Tempo total excedido ao consultar a IA.";
         break;
@@ -948,19 +933,34 @@ Deno.serve(async (req: Request): Promise<Response> => {
       } catch (error) {
         clearTimeout(timer);
         lastDetail = `${candidate.provider}:${candidate.model} indisponível (${String(error)}).`;
+        descansar(candidate, 500);
         continue;
       }
 
       clearTimeout(timer);
 
-      if (attempt.ok && attempt.body) {
-        return { ok: true, upstream: attempt, candidate };
+      if (!attempt.ok || !attempt.body) {
+        lastDetail = await attempt.text().catch(() => "");
+        descansar(candidate, attempt.status, attempt.headers, lastDetail);
+        quotaExceeded ||= semCota(attempt.status);
+        continue;
       }
 
-      lastDetail = await attempt.text().catch(() => "");
+      const state: StreamState = {};
+      const ler = candidate.provider === "gemini" ? streamGemini : streamOpenAI;
+      const iterator = ler(attempt.body, usage, state);
 
-      if (attempt.status === 429) {
-        quotaExceeded = true;
+      try {
+        const primeiro = await iterator.next();
+
+        if (!primeiro.done) {
+          return { ok: true, texto: comPrimeiro(primeiro.value, iterator), state, candidate };
+        }
+
+        lastDetail = `${candidate.provider}:${candidate.model} respondeu vazio.`;
+      } catch (error) {
+        lastDetail = String(error);
+        quotaExceeded ||= semCota(registrarQueda(candidate, error));
       }
     }
 
@@ -968,30 +968,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
   };
 
   // Pergunta avulsa, com a resposta inteira de uma vez (título e questões).
+  // Se o provedor cair no meio, o pedido recomeça no próximo.
   const askText = async (question: string, maxTokens: number, options: PromptOptions): Promise<string> => {
-    const request = await openUpstream(
-      [{ role: "user", content: question }],
-      streamDeadline,
-      maxTokens,
-      options,
-    );
+    for (let tentativa = 1; ; tentativa += 1) {
+      const request = await openUpstream([{ role: "user", content: question }], streamDeadline, { maxTokens, options });
 
-    if (!request.ok) {
-      throw new Error(request.quotaExceeded ? QUOTA_ERROR : request.detail.slice(0, 300));
+      if (!request.ok) {
+        throw new Error(request.quotaExceeded ? QUOTA_ERROR : request.detail.slice(0, 300));
+      }
+
+      let raw = "";
+
+      try {
+        for await (const delta of request.texto) {
+          raw += delta;
+        }
+
+        return raw;
+      } catch (error) {
+        const status = registrarQueda(request.candidate, error);
+
+        if (tentativa >= chain.length) {
+          throw semCota(status) ? new Error(QUOTA_ERROR) : error;
+        }
+      }
     }
-
-    if (!request.upstream.body) {
-      throw new Error("Resposta da IA sem corpo.");
-    }
-
-    const read = request.candidate.provider === "gemini" ? streamGemini : streamOpenAI;
-    let raw = "";
-
-    for await (const delta of read(request.upstream.body, {}, {})) {
-      raw += delta;
-    }
-
-    return raw;
   };
 
   const classificar = async (textos: string[]) =>
@@ -1108,7 +1109,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return "";
   };
 
-  const initial = await openUpstream(messages, Math.min(streamDeadline, startedAt + MAX_TOTAL_MS));
+  const usage: Usage = {};
+  const initial = await openUpstream(messages, Math.min(streamDeadline, startedAt + MAX_TOTAL_MS), { usage });
 
   if (!initial.ok) {
     if (initial.quotaExceeded) {
@@ -1126,10 +1128,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  let currentUpstream = initial.upstream;
-  let currentCandidate = initial.candidate;
+  let current = initial;
   const encoder = new TextEncoder();
-  const usage: Usage = {};
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -1168,13 +1168,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
       try {
         for (let segmentIndex = 0; segmentIndex < MAX_SEGMENTS; segmentIndex += 1) {
-          const upstreamBody = currentUpstream.body;
-
-          if (!upstreamBody) {
-            throw new Error("Resposta da IA sem corpo.");
-          }
-
-          const state: StreamState = {};
+          const { state, texto } = current;
           const filter = new ContinuationFilter();
           const boundaries = new SafeBoundaryBuffer();
           const prefix = nextPrefix;
@@ -1182,38 +1176,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
           let segmentGenerated = "";
           let segmentVisible = prefix;
           let guardStopped = false;
+          let caiu = false;
 
           controller.enqueue(encoder.encode(sse({ segment_start: segmentIndex, prefix })));
 
-          const iterator = currentCandidate.provider === "gemini"
-            ? streamGemini(upstreamBody, usage, state)
-            : streamOpenAI(upstreamBody, usage, state);
+          try {
+            for await (const delta of texto) {
+              const filtered = filter.push(delta);
 
-          for await (const delta of iterator) {
-            const filtered = filter.push(delta);
+              if (!filtered) {
+                continue;
+              }
 
-            if (!filtered) {
-              continue;
+              generatedAll += filtered;
+              segmentGenerated += filtered;
+              const out = boundaries.push(filtered);
+
+              if (out.emitted) {
+                segmentVisible += out.emitted;
+                controller.enqueue(encoder.encode(sse({ delta: out.emitted })));
+              }
+
+              if (
+                !guardStopped
+                && out.boundary
+                && approximateTokens(segmentGenerated)
+                  >= Math.floor(SEGMENT_MAX_OUTPUT_TOKENS * SEGMENT_SOFT_TOKEN_RATIO)
+              ) {
+                guardStopped = true;
+                break;
+              }
             }
-
-            generatedAll += filtered;
-            segmentGenerated += filtered;
-            const out = boundaries.push(filtered);
-
-            if (out.emitted) {
-              segmentVisible += out.emitted;
-              controller.enqueue(encoder.encode(sse({ delta: out.emitted })));
-            }
-
-            if (
-              !guardStopped
-              && out.boundary
-              && approximateTokens(segmentGenerated)
-                >= Math.floor(SEGMENT_MAX_OUTPUT_TOKENS * SEGMENT_SOFT_TOKEN_RATIO)
-            ) {
-              guardStopped = true;
-              break;
-            }
+          } catch (error) {
+            // O provedor parou no meio: o próximo continua deste ponto.
+            caiu = true;
+            registrarQueda(current.candidate, error);
           }
 
           const tail = filter.finish();
@@ -1233,9 +1230,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
             && approximateTokens(segmentGenerated) >= Math.floor(SEGMENT_MAX_OUTPUT_TOKENS * 0.95);
           const limitReached = isLengthFinish(state.finishReason) || likelyCut;
           const markerFound = filter.markerFound;
-          let shouldContinue = markerFound || limitReached || guardStopped;
+          let shouldContinue = caiu || markerFound || limitReached || guardStopped;
 
-          if (!segmentVisible.trim() && !boundaries.pendingText.trim()) {
+          if (!caiu && !segmentVisible.trim() && !boundaries.pendingText.trim()) {
             shouldContinue = false;
           }
 
@@ -1255,7 +1252,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
           const flushPending = !shouldContinue || markerFound;
 
-          if (flushPending) {
+          if (caiu && shouldContinue) {
+            // A frase cortada é descartada, e o próximo provedor a reescreve.
+            const cortada = boundaries.takePending();
+            generatedAll = generatedAll.slice(0, generatedAll.length - cortada.length);
+          } else if (flushPending) {
             const pending = boundaries.takePending();
 
             if (pending) {
@@ -1294,15 +1295,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
             break;
           }
 
-          const generatedForContext = generatedAll.length > MAX_INPUT_CHARS
-            ? generatedAll.slice(-MAX_INPUT_CHARS)
-            : generatedAll;
-          const continuationMessages = trimMessages([
-            ...messages,
-            { role: "assistant", content: generatedForContext },
-            { role: "user", content: CONTINUE_INSTRUCTION },
-          ], MAX_HISTORY_CHARS);
-          const next = await openUpstream(continuationMessages, streamDeadline);
+          const next = await openUpstream(
+            generatedAll.trim() ? mensagensDeContinuacao(messages, generatedAll, MAX_HISTORY_CHARS) : messages,
+            streamDeadline,
+            { usage },
+          );
 
           if (!next.ok) {
             controller.enqueue(encoder.encode(sse({
@@ -1313,8 +1310,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             break;
           }
 
-          currentUpstream = next.upstream;
-          currentCandidate = next.candidate;
+          current = next;
         }
 
         if (truncated) {
@@ -1333,8 +1329,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       } finally {
         console.log(JSON.stringify({
           event: "ai_usage",
-          provider: currentCandidate.provider,
-          model: currentCandidate.model,
+          provider: current.candidate.provider,
+          model: current.candidate.model,
           promptTokens: usage.promptTokens ?? null,
           completionTokens: usage.completionTokens ?? null,
           thoughtTokens: usage.thoughtTokens ?? null,

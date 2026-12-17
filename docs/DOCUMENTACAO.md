@@ -77,6 +77,8 @@ supabase/
   functions/chat/index.ts
   functions/chat/titulo.ts
   functions/chat/questoes.ts
+  functions/chat/provedores.ts
+  functions/chat/contexto.ts
 docs/
   DOCUMENTACAO.md
   historico/tarefas.md
@@ -281,6 +283,15 @@ Em bancos existentes, `0003` aplica a limpeza.
   `AI_SEGMENT_MAX_TOKENS` para conter o consumo de tokens. No modo visitante,
   o frontend envia apenas as mensagens mais recentes (até 20) que cabem no
   limite de corpo da função (32 KB).
+- Troca de provedor (`provedores.ts`): `429`, `402`, `5xx`, chave recusada, erro
+  dentro do streaming ou resposta vazia passam ao próximo modelo. O que ficou sem
+  cota vai para o fim da fila pelo tempo de `Retry-After` (ou 60 s; no máximo uma
+  hora). A fila fica na memória da instância da função. Só entram modelos
+  gratuitos do OpenRouter (`openrouter/free` ou `:free`).
+- Contexto (`contexto.ts`): todos os provedores recebem as mesmas mensagens. A que
+  não cabe em `AI_HISTORY_MAX_CHARS` é encurtada, em vez de sumir. Se um provedor
+  cair no meio, a frase cortada é descartada, e o próximo recebe o histórico, a
+  pergunta e o trecho já escrito.
 - Título da conversa: enquanto ela se chama "Nova conversa", a página envia
   `needsTitle`, e a função pede um título à IA junto com a resposta, a partir da
   primeira mensagem e com instrução própria (`titulo.ts`). Se o título copiar a
@@ -350,7 +361,7 @@ Em bancos existentes, `0003` aplica a limpeza.
   "todas as anteriores" ou com explicação que cite a letra. A função pede até
   cinco por vez, com duas voltas extras para repor as recusadas, e pode entregar
   menos do que o pedido (a página avisa). Status: `422` para assunto que não
-  rende questões, `429` para limite e `502` para falha dos provedores.
+  rende questões, `429` para limite (com `motivo: "limite-por-hora"` quando é o limite do próprio sistema) e `502` para falha dos provedores.
 - Revisão do conteúdo: cada lote passa por uma segunda consulta, que confere o
   enunciado e resolve as questões sem ver gabarito nem explicação. Só ficam as sem
   defeito e com a mesma resposta. Se a revisão falhar, o lote é descartado. O log

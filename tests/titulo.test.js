@@ -74,7 +74,7 @@ test('visitante recebe título, e a resposta usa a instrução de estudos', asyn
 test('título chega antes de a resposta terminar', async () => {
   let resposta;
   const dado = (texto) => new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: texto } }] })}\n\n`);
-  ia.respostas = [new ReadableStream({ start: (controle) => { resposta = controle; } }), 'Cronograma ENEM 2027'];
+  ia.respostas = [new ReadableStream({ start: (controle) => { resposta = controle; controle.enqueue(dado('Aqui está ')); } }), 'Cronograma ENEM 2027'];
 
   const { body } = await ia.responder(new Request('http://funcao.test', {
     method: 'POST',
@@ -88,7 +88,7 @@ test('título chega antes de a resposta terminar', async () => {
   }
   assert.ok(!texto.includes('segment_end'));
 
-  resposta.enqueue(dado('Aqui está o plano.'));
+  resposta.enqueue(dado('o plano.'));
   resposta.close();
   for (let parte = await leitor.read(); !parte.done; parte = await leitor.read()) {
     texto += new TextDecoder().decode(parte.value);

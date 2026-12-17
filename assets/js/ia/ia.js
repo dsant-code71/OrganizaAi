@@ -2248,7 +2248,12 @@ async function runAssistantReply(conversationId, text, isRetry = false) {
     }
 
     if (error && error.status === 429) {
-      appendError("Limite diário da IA atingido. Tente novamente mais tarde.", null);
+      appendError(
+        error.motivo === "limite-por-hora"
+          ? "Você atingiu o limite de pedidos por hora. Tente de novo em até uma hora."
+          : "O limite gratuito da IA acabou em todos os provedores. Tente de novo mais tarde.",
+        null,
+      );
       return;
     }
 
@@ -2437,16 +2442,19 @@ async function streamReply(conversationId, content, handlers = {}, isRetry = fal
 
   if (!response.ok) {
     let message = "Erro " + response.status;
+    let motivo;
     try {
       const payload = await response.json();
       if (payload?.error) {
         message = payload.error;
+        motivo = payload.motivo;
       }
     } catch {
       /* resposta sem JSON */
     }
     const error = new Error(message);
     error.status = response.status;
+    error.motivo = motivo;
     throw error;
   }
 
