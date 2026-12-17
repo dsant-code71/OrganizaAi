@@ -216,7 +216,7 @@ Schema histórico com perfis, tarefas, checklist, máquinas, auditoria e papéis
 ### `0005_task_lists.sql`
 
 - Cria `task_lists`, com RLS por usuário.
-- Adiciona `tasks.list_id`. Nulo significa a lista fixa "Minhas tarefas". A chave
+- Adiciona `tasks.list_id`. Nulo significa a lista padrão, "Minhas tarefas". A chave
   composta com `user_id` impede usar a lista de outra pessoa, e excluir a lista
   apaga as tarefas dela.
 - Só é necessária no modo autenticado. Sem ela, o OrganizAI funciona com uma
@@ -242,6 +242,9 @@ Em bancos existentes, `0003` aplica a limpeza.
   em "Minhas tarefas". `/organizai#lista=<id>` abre uma lista. Um plano importado vai
   para a lista da conversa, que tem o mesmo `id` dela e acompanha o título até o
   aluno renomear a lista. Sem a migration 0005, ele vai para "Minhas tarefas".
+  Essa lista padrão também pode ser renomeada e excluída: isso fica em
+  `organizaai.lista-padrao.v1`, neste navegador, nos dois modos. Excluída, ela
+  volta se for a única ou se sobrar tarefa sem lista.
 - `assets/js/auth/auth.js`: valida a sessão e monta conta e preferências.
 - `assets/js/core/theme.js`: tema claro/escuro e cor dos detalhes persistidos em
   `localStorage` (`organizaai-tema` e `organizaai-cor-destaque`). A cor de

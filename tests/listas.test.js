@@ -66,7 +66,7 @@ test('renomear e excluir lista', async () => {
   await adicionar(p, 'Lavar louça');
 
   await p.getByRole('button', { name: 'Opções da lista Casa' }).click();
-  await p.getByRole('button', { name: 'Renomear' }).click();
+  await p.getByRole('button', { name: 'Renomear', exact: true }).click();
   await p.fill('.conversation-edit-input', 'Apartamento');
   await p.press('.conversation-edit-input', 'Enter');
   await p.locator('#nomeLista', { hasText: 'Apartamento' }).waitFor();
@@ -79,7 +79,63 @@ test('renomear e excluir lista', async () => {
 
   assert.deepEqual(await t.ler(CHAVES.listas), []);
   assert.deepEqual(await t.ler(CHAVES.tarefas), dadosAntigos()[CHAVES.tarefas]);
-  assert.equal(await p.locator('.conversation-options').count(), 0);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('lápis ao lado do título renomeia a lista aberta', async () => {
+  const t = await abrir('/organizai', { dados: dadosAntigos() });
+  const p = t.pagina;
+  const editar = async (nome, tecla) => {
+    await p.click('#editarListaBtn');
+    await p.fill('#tituloLista input', nome);
+    await p.press('#tituloLista input', tecla);
+  };
+  await criarLista(p, 'Casa');
+  await editar('Nada', 'Escape');
+  assert.equal(await p.locator('#nomeLista').innerText(), 'Casa');
+  await editar('Apartamento', 'Enter');
+  await p.locator('#nomeLista', { hasText: 'Apartamento' }).waitFor();
+  assert.deepEqual((await t.ler(CHAVES.listas)).map((x) => x.nome), ['Apartamento']);
+  assert.equal(await p.locator('#editarListaBtn').isVisible(), true);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('Minhas tarefas pode ser renomeada e excluída', async () => {
+  const t = await abrir('/organizai', { dados: dadosAntigos() });
+  const p = t.pagina;
+  const excluir = async (nome) => {
+    await p.getByRole('button', { name: `Opções da lista ${nome}` }).click();
+    await p.getByRole('button', { name: 'Excluir' }).click();
+    await p.locator('.conversation-menu-confirm').waitFor();
+    await p.getByRole('button', { name: 'Excluir' }).click();
+  };
+  await p.click('#editarListaBtn');
+  await p.fill('#tituloLista input', 'Estudos');
+  await p.press('#tituloLista input', 'Enter');
+  await p.locator('#nomeLista', { hasText: 'Estudos' }).waitFor();
+  await p.reload();
+  await p.locator('#nomeLista', { hasText: 'Estudos' }).waitFor();
+  assert.equal((await textos(p)).length, 3);
+
+  await criarLista(p, 'Casa');
+  await adicionar(p, 'Lavar louça');
+  await excluir('Estudos');
+  await lista(p, 'Estudos').waitFor({ state: 'detached' });
+  await p.reload();
+  await p.locator('.task-item', { hasText: 'Lavar louça' }).waitFor();
+  assert.deepEqual(await p.locator('.conversation-title').allTextContents(), ['Casa']);
+  assert.deepEqual((await t.ler(CHAVES.tarefas)).map((x) => x.texto), ['Lavar louça']);
+
+  // Sem nenhuma lista, sobra uma padrão vazia.
+  await excluir('Casa');
+  await p.locator('#nomeLista', { hasText: 'Minhas tarefas' }).waitFor();
+  await adicionar(p, 'Recomeçar');
+  await excluir('Minhas tarefas');
+  await p.locator('.task-item').waitFor({ state: 'detached' });
+  assert.deepEqual(await p.locator('.conversation-title').allTextContents(), ['Minhas tarefas']);
+  assert.deepEqual(await t.ler(CHAVES.tarefas), []);
   assert.deepEqual(t.erros, []);
   await t.fechar();
 });
@@ -176,7 +232,7 @@ test('plano do EstudAI vira uma lista com o título da conversa', async () => {
 
   // Nome escrito pelo aluno na lista não é trocado.
   await lista(p, 'Frações').locator('..').locator('.conversation-options').click();
-  await p.getByRole('button', { name: 'Renomear' }).click();
+  await p.getByRole('button', { name: 'Renomear', exact: true }).click();
   await p.fill('.conversation-edit-input', 'Minha lista');
   await p.press('.conversation-edit-input', 'Enter');
   await p.locator('#nomeLista', { hasText: 'Minha lista' }).waitFor();

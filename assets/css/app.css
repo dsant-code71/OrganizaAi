@@ -338,7 +338,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .conversation-row:not(:hover, :focus-within) .conversation-options {
+    .conversation-row:not(:hover, :focus-within, :has(> .is-active)) .conversation-options {
         opacity: 0;
     }
 }

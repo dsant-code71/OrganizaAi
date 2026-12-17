@@ -1017,16 +1017,13 @@ async function iniciarTarefas() {
         aoExcluir: function (id) {
             fecharToast();
             tarefas = tarefas.filter(function (tarefa) {
-                return tarefa.listaId !== id;
+                return window.OrganizaListas.daTarefa(tarefa) !== id;
             });
 
             // Em modo autenticado, o banco já apagou as tarefas junto com a lista.
             if (!autenticacaoAtiva) {
                 salvarTarefasLocais();
             }
-
-            filtroAtual = 'todas';
-            renderizarTarefas();
         }
     });
 
