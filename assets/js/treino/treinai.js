@@ -21,6 +21,8 @@ const CHAVE_CONVERSAS = "organizaai.estudai.visitante.v1";
 // Lida por assets/js/ia/ia.js ao abrir o EstudAI.
 const CHAVE_PERGUNTA_PENDENTE = "organizaai.estudai.pergunta.v1";
 const TITULO_PADRAO = "Nova conversa";
+// Guarda quais títulos do chat são de estudo, para não perguntar à IA a cada visita.
+const CHAVE_ASSUNTOS = "organizaai.treinai.assuntos.v1";
 const TELA_COMPACTA = "(max-width: 820px), (max-height: 520px) and (orientation: landscape)";
 const LETRAS = "ABCDE";
 const QUANTIDADES = [["5", "5"], ["10", "10"]];
@@ -170,15 +172,19 @@ function fecharMenu() {
 const opcoes = (nome, lista) => `<div class="opcoes">${lista.map(([valor, texto]) => `<label>
   <input type="radio" name="${nome}" value="${valor}"${valor === pedido[nome] ? " checked" : ""}>${texto}</label>`).join("")}</div>`;
 
+function htmlAssuntos() {
+  return assuntosDoChat.length ? `<div class="recentes"><span class="suave">Do chat:</span>${
+    assuntosDoChat.map((assunto) => `<button type="button" data-assunto="${esc(assunto)}">${esc(assunto)}</button>`).join("")
+  }</div>` : "";
+}
+
 function telaGerar() {
   return `<form class="coluna gerar">
     <h1 tabindex="-1">O que vamos <span class="marca-texto">treinar</span> hoje?</h1>
     <div>
       <label class="rotulo" for="assunto">Assunto</label>
       <input id="assunto" name="assunto" class="campo" maxlength="120" autocomplete="off" placeholder="Ex.: ciclos biogeoquímicos" value="${esc(pedido.assunto)}">
-      ${assuntosDoChat.length ? `<div class="recentes"><span class="suave">Do chat:</span>${
-    assuntosDoChat.map((assunto) => `<button type="button" data-assunto="${esc(assunto)}">${esc(assunto)}</button>`).join("")
-  }</div>` : ""}
+      <div id="doChat">${htmlAssuntos()}</div>
     </div>
     <div class="grade">
       <fieldset><legend>Questões</legend>${opcoes("quantidade", QUANTIDADES)}</fieldset>
@@ -382,7 +388,11 @@ function mostrarBlocos(abrir) {
 
 /* ---------------- Geração ---------------- */
 
-function mensagemDeErro(status) {
+function mensagemDeErro({ status, motivo }) {
+  if (motivo === "fora-de-estudo") {
+    return "O TreinAI só cria blocos sobre conteúdos de estudo. Digite uma matéria ou um tema, como “ciclo da água”.";
+  }
+
   return {
     401: "Sua sessão expirou. Entre novamente para gerar questões.",
     422: "Não consegui montar questões sobre esse assunto. Tente descrever de outro jeito.",
@@ -390,7 +400,7 @@ function mensagemDeErro(status) {
   }[status] || "Não foi possível gerar as questões agora. Tente de novo em instantes.";
 }
 
-async function pedirQuestoes(sinal) {
+async function chamarFuncao(corpo, sinal) {
   const cabecalhos = { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY };
 
   if (sessao) {
@@ -402,21 +412,25 @@ async function pedirQuestoes(sinal) {
     method: "POST",
     headers: cabecalhos,
     signal: sinal,
-    body: JSON.stringify({
-      mode: "questoes",
-      guest: !sessao,
-      content: pedido.assunto.trim(),
-      quantidade: Number(pedido.quantidade),
-      nivel: pedido.nivel,
-      instrucoes: pedido.instrucoes.trim(),
-    }),
+    body: JSON.stringify({ guest: !sessao, ...corpo }),
   });
 
   if (!resposta.ok) {
-    throw Object.assign(new Error(`Erro ${resposta.status}`), { status: resposta.status });
+    const { motivo } = await resposta.json().catch(() => ({}));
+    throw Object.assign(new Error(`Erro ${resposta.status}`), { status: resposta.status, motivo });
   }
 
-  const { questoes } = await resposta.json();
+  return resposta.json();
+}
+
+async function pedirQuestoes(sinal) {
+  const { questoes } = await chamarFuncao({
+    mode: "questoes",
+    content: pedido.assunto.trim(),
+    quantidade: Number(pedido.quantidade),
+    nivel: pedido.nivel,
+    instrucoes: pedido.instrucoes.trim(),
+  }, sinal);
   const validas = Array.isArray(questoes) ? questoes.filter(questaoValida) : [];
 
   if (!validas.length) {
@@ -463,7 +477,7 @@ async function gerar() {
     console.warn("Falha ao gerar questões.", erro);
     erroGeracao = erro instanceof TypeError
       ? "Sem conexão com a IA. Verifique sua internet e tente de novo."
-      : mensagemDeErro(erro.status);
+      : mensagemDeErro(erro);
   }
 
   geracao = null;
@@ -494,9 +508,50 @@ async function carregarAssuntosDoChat() {
     console.warn("Não foi possível ler os assuntos do chat.", erro);
   }
 
-  assuntosDoChat = [...new Set(titulos)]
+  const recentes = [...new Set(titulos)]
     .filter((titulo) => typeof titulo === "string" && titulo.trim() && titulo !== TITULO_PADRAO)
-    .slice(0, 3);
+    .slice(0, 10);
+  const deEstudo = await separarAssuntos(recentes);
+  assuntosDoChat = recentes.filter((titulo) => deEstudo.get(titulo) === true).slice(0, 3);
+
+  if ($("#doChat")) {
+    $("#doChat").innerHTML = htmlAssuntos();
+  }
+}
+
+// Só conversas de estudo viram sugestão. Na dúvida (IA fora do ar), o título não aparece.
+async function separarAssuntos(titulos) {
+  let guardados = [];
+
+  try {
+    guardados = Object.entries(JSON.parse(window.localStorage.getItem(CHAVE_ASSUNTOS) || "{}"));
+  } catch (erro) {
+    console.warn("Não foi possível ler os assuntos guardados.", erro);
+  }
+
+  const conhecidos = new Map(guardados.filter(([titulo]) => titulos.includes(titulo)));
+  const novos = titulos.filter((titulo) => !conhecidos.has(titulo));
+
+  if (!novos.length) {
+    return conhecidos;
+  }
+
+  try {
+    const { estudo } = await chamarFuncao({
+      mode: "assuntos",
+      content: novos.map((titulo) => titulo.replace(/\s+/g, " ").trim()).join("\n"),
+    });
+    novos.forEach((titulo, i) => {
+      if (typeof estudo?.[i] === "boolean") {
+        conhecidos.set(titulo, estudo[i]);
+      }
+    });
+    window.localStorage.setItem(CHAVE_ASSUNTOS, JSON.stringify(Object.fromEntries(conhecidos)));
+  } catch (erro) {
+    console.warn("Não foi possível separar os assuntos de estudo.", erro);
+  }
+
+  return conhecidos;
 }
 
 function explicarNoEstudAI(bloco, indice) {
@@ -753,10 +808,11 @@ async function iniciar() {
   blocos = arquivo.ler();
   const pedida = /^#bloco=(.+)$/.exec(window.location.hash);
   atual = pedida ? blocos.find((bloco) => encodeURIComponent(bloco.id) === pedida[1]) ?? null : null;
-  await carregarAssuntosDoChat();
   ligarEventos();
   desenhar();
   carregando.hidden = true;
+  // Depende da IA: a página não espera por isso.
+  void carregarAssuntosDoChat();
 }
 
 void iniciar();

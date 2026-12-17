@@ -43,7 +43,18 @@ const revisar = (mudar = () => ({})) => (pedido) => JSON.stringify({
   })),
 });
 
+const classificacao = (...estudo) => JSON.stringify({ assuntos: estudo.map((valor, i) => ({ numero: i + 1, estudo: valor })) });
+
+// Gera um bloco de assunto já aceito: a conferência do assunto sai de ia.pedidos para ia.conferencia.
 async function pedir(corpo = {}, cabecalhos = {}) {
+  ia.pedidos = [];
+  ia.respostas.unshift(classificacao(true));
+  const resultado = await chamar(corpo, cabecalhos);
+  ia.conferencia = ia.pedidos.shift();
+  return resultado;
+}
+
+async function chamar(corpo = {}, cabecalhos = {}) {
   const resposta = await ia.responder(new Request('http://funcao.test', {
     method: 'POST',
     headers: { Origin: ORIGEM, ...cabecalhos },
@@ -151,6 +162,31 @@ test('erros da geração têm status próprio', async () => {
   assert.equal((await pedir()).status, 429);
 });
 
+test('assunto que não é de estudo não vira bloco', async () => {
+  ia.respostas = [classificacao(false), lote(...varias(1, 5)), revisar()];
+  const recusa = await chamar({ content: 'Receita de Bolo' });
+  assert.equal(recusa.status, 422);
+  assert.equal(recusa.motivo, 'fora-de-estudo');
+  assert.equal(ia.pedidos.length, 1, 'nenhuma questão é pedida');
+  assert.match(ia.pedidos[0].messages[1].content, /Receita de Bolo/);
+
+  ia.respostas = ['não sei', lote(...varias(1, 5)), revisar()];
+  assert.equal((await chamar()).status, 502, 'sem confirmação, não gera');
+  ia.respostas = [429, 429, 429];
+  assert.equal((await chamar()).status, 429);
+});
+
+test('função separa os títulos de estudo', async () => {
+  ia.respostas = [JSON.stringify({ assuntos: [{ numero: 3, estudo: false }, { numero: 1, estudo: true }, { numero: 2, estudo: 'sim' }] })];
+  const { status, estudo } = await chamar({ mode: 'assuntos', content: 'Fotossíntese\n\nRoma\nPresente de Natal' });
+  assert.equal(status, 200);
+  assert.deepEqual(estudo, [true, null, false]);
+  assert.match(ia.pedidos[0].messages[1].content, /1\. """Fotossíntese"""\n2\. """Roma"""\n3\. """Presente de Natal"""/);
+  ia.respostas = Array(9).fill(500);
+  assert.equal((await chamar({ mode: 'assuntos' })).status, 502);
+  assert.equal((await chamar({ mode: 'assuntos', guest: false })).status, 401);
+});
+
 test('quem não é visitante precisa de sessão para gerar', async () => {
   assert.equal((await pedir({ guest: false })).status, 401);
   assert.equal((await pedir({ guest: false }, { Authorization: 'Bearer falso' })).status, 401);
@@ -160,6 +196,51 @@ test('quem não é visitante precisa de sessão para gerar', async () => {
 /* ---------------- Navegador ---------------- */
 
 const cinco = { questoes: [1, 2, 3, 4, 5].map((n) => questao(n)) };
+
+test('só conversas de estudo viram sugestão, e a IA é consultada uma vez', async () => {
+  const dados = dadosAntigos();
+  dados[CHAVES.conversas].push({ ...dados[CHAVES.conversas][1], id: 'c-bolo', title: 'Receita de Bolo' });
+  dados[CHAVES.assuntos] = { Fotossíntese: true };
+  const t = await abrir('/treinai', { dados, respostas: [{ estudo: [true, false] }] });
+  const p = t.pagina;
+  await p.locator('[data-assunto="Roma antiga"]').waitFor();
+  assert.deepEqual(await p.locator('[data-assunto]').allInnerTexts(), ['Fotossíntese', 'Roma antiga']);
+  assert.deepEqual(t.pedidos, [{ mode: 'assuntos', guest: true, content: 'Roma antiga\nReceita de Bolo' }]);
+  await p.reload();
+  await p.locator('[data-assunto="Roma antiga"]').waitFor();
+  assert.equal(t.pedidos.length, 1);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('sem resposta da IA, nenhum título novo é sugerido e a página funciona', async () => {
+  const dados = { ...dadosAntigos(), [CHAVES.assuntos]: '{quebrado' };
+  const t = await abrir('/treinai', { dados, respostas: [502, cinco] });
+  const p = t.pagina;
+  await p.fill('#assunto', 'Guerra Fria');
+  await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-assunto]').count(), 0);
+  assert.equal(await p.inputValue('#assunto'), 'Guerra Fria');
+  await p.click('#gerar');
+  await p.locator('h1', { hasText: 'Pergunta 1?' }).waitFor();
+  await t.fechar();
+});
+
+test('recusa de assunto fora de estudo explica o motivo', async () => {
+  const t = await abrir('/treinai');
+  const p = t.pagina;
+  await p.route('**/functions/v1/**', (rota) => rota.fulfill({
+    status: 422, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+    json: { error: 'x', motivo: 'fora-de-estudo' },
+  }));
+  await p.fill('#assunto', 'Receita de Bolo');
+  await p.click('#gerar');
+  await p.getByText('só cria blocos sobre conteúdos de estudo').waitFor();
+  assert.equal(await p.inputValue('#assunto'), 'Receita de Bolo');
+  assert.equal(await t.ler(CHAVES.blocos), null);
+  await t.fechar();
+});
+
 const marcar = (p, i) => p.locator('.alternativa').nth(i).click();
 
 test('gerar, responder, corrigir e refazer as erradas', async () => {

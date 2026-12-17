@@ -358,7 +358,15 @@ Em bancos existentes, `0003` aplica a limpeza.
 - A revisão reduz os erros, mas não os elimina. Por isso há "Questão com
   problema", que tira a questão da nota.
 - A correção é local. Refazer as erradas cria uma tentativa só com elas.
-- Ligações: os três últimos títulos do chat viram sugestão de assunto; "Explicar
+- Só assunto de estudo vira bloco: antes de gerar, uma consulta curta classifica o
+  assunto. Se não for de estudo, a resposta é `422` com `motivo: "fora-de-estudo"`;
+  sem uma classificação legível, nada é gerado (`502`). Cronogramas e dicas de
+  como estudar também são recusados, por não terem conteúdo a cobrar.
+- Sugestões do chat: a página envia `mode: "assuntos"` com até dez títulos em
+  `content`, um por linha, e recebe `{"estudo":[true,false,null]}`. O resultado fica
+  em `organizaai.treinai.assuntos.v1`, e só títulos novos são consultados. Se a
+  consulta falhar, o título não é sugerido.
+- Ligações: os três últimos títulos de estudo do chat viram sugestão de assunto; "Explicar
   no EstudAI" deixa a pergunta em `sessionStorage`
   (`organizaai.estudai.pergunta.v1`), e o EstudAI a envia em uma conversa nova;
   "Criar tarefas de revisão" usa `assets/js/core/tarefas.js` e cria uma lista com
@@ -415,7 +423,7 @@ Ao reativar a autenticação, aplique também as migrations com
 - No modo visitante, a função `chat` aceita chamadas sem JWT, mas valida
   `Origin`, limita o corpo da requisição, aplica cota por IP e ignora `retry`.
   `needsTitle` acrescenta até dois pedidos curtos à IA na mesma requisição, e
-  `mode: "questoes"` faz até oito (quatro voltas de geração e revisão). Risco residual: o endpoint continua anônimo.
+  `mode: "questoes"` faz até nove (a conferência do assunto e quatro voltas de geração e revisão). Risco residual: o endpoint continua anônimo.
 - `ALLOWED_ORIGINS` define as origens aceitas; sem ele, valem produção e
   localhost. `CHAT_RATE_LIMIT_MAX` (20) e `CHAT_RATE_LIMIT_WINDOW_SECONDS`
   (3600) controlam a cota via `0004_chat_rate_limit.sql`.

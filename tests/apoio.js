@@ -16,6 +16,7 @@ const CHAVES = {
   tarefas: 'organizaai.tarefas.visitante.v1',
   listas: 'organizaai.listas.visitante.v1',
   blocos: 'organizaai.treinai.visitante.v1',
+  assuntos: 'organizaai.treinai.assuntos.v1',
   tema: 'organizaai-tema',
   cor: 'organizaai-cor-destaque',
 };
@@ -160,6 +161,7 @@ function dadosAntigos() {
       },
     ],
     [CHAVES.fixadas]: ['c-roma'],
+    [CHAVES.assuntos]: { Fotossíntese: true, 'Roma antiga': true },
     [CHAVES.tarefas]: [
       { id: 't1', texto: 'Revisar biologia', concluida: false, prioridade: 'alta', ordem: 1, criadoEm },
       { id: 't2', texto: 'Ler capítulo 3', concluida: true, prioridade: 'baixa', ordem: 2, criadoEm },

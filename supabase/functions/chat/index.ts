@@ -8,10 +8,14 @@ import {
 } from "./titulo.ts";
 import {
   aprovadas,
+  INSTRUCAO_ASSUNTOS,
   INSTRUCAO_QUESTOES,
   INSTRUCAO_REVISAO,
+  lerAssuntos,
+  lerClassificacao,
   lerPedido,
   lerQuestoes,
+  pedidoDeAssuntos,
   pedidoDeQuestoes,
   pedidoDeRevisao,
   type Questao,
@@ -138,6 +142,7 @@ const RATE_LIMIT_WINDOW_SECONDS = envInt("CHAT_RATE_LIMIT_WINDOW_SECONDS", 3600,
 // Folga para modelos que gastam parte da saída raciocinando antes de responder.
 const TITLE_MAX_TOKENS = 400;
 const QUESTIONS_MAX_TOKENS = 4096;
+const SUBJECTS_MAX_TOKENS = 1024;
 const QUOTA_ERROR = "quota";
 const GEMINI_THINKING_LEVEL = (Deno.env.get("GEMINI_THINKING_LEVEL") ?? "low").toLowerCase();
 const GROQ_REASONING_EFFORT_RAW = Deno.env.get("GROQ_REASONING_EFFORT")?.trim().toLowerCase();
@@ -740,6 +745,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const isRetry = !isGuest && payload.retry === true;
   // TreinAI: devolve um bloco de questões em JSON, sem conversa nem histórico.
   const pedidoQuestoes = payload.mode === "questoes" ? lerPedido(payload) : null;
+  // TreinAI: diz quais títulos de conversa, um por linha, são assunto de estudo.
+  const assuntos = payload.mode === "assuntos" ? lerAssuntos(content) : null;
+  const semConversa = Boolean(pedidoQuestoes || assuntos);
 
   if (!content) {
     return respond({ error: "Mensagem vazia." }, 400);
@@ -756,7 +764,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let skipUserInsert = false;
   let shouldGenerateTitle = false;
 
-  if (isGuest && !pedidoQuestoes) {
+  if (isGuest && !semConversa) {
     const historico = Array.isArray(payload.history) ? payload.history : [];
 
     history = historico
@@ -796,7 +804,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     userId = userData.user.id;
-    if (!pedidoQuestoes) {
+    if (!semConversa) {
       conversationId = typeof payload.conversationId === "string" ? payload.conversationId.trim() : "";
 
       if (!conversationId) {
@@ -986,9 +994,47 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return raw;
   };
 
+  const classificar = async (textos: string[]) =>
+    lerClassificacao(
+      await askText(pedidoDeAssuntos(textos), SUBJECTS_MAX_TOKENS, { system: INSTRUCAO_ASSUNTOS, temperature: 0 }),
+      textos.length,
+    );
+
+  const falhaDaIA = (falha: string): Response =>
+    falha === QUOTA_ERROR
+      ? respond({ error: "Limite de uso da IA atingido. Tente novamente mais tarde." }, 429)
+      : respond({ error: "Não consegui falar com a IA agora. Tente novamente em instantes." }, 502);
+
+  if (assuntos) {
+    try {
+      return respond({ estudo: await classificar(assuntos) });
+    } catch (error) {
+      const falha = error instanceof Error ? error.message : String(error);
+      console.error("Erro ao classificar assuntos:", falha);
+      return falhaDaIA(falha);
+    }
+  }
+
   if (pedidoQuestoes) {
     const questoes: Questao[] = [];
     let falha = "";
+
+    // Sem a confirmação de que é assunto de estudo, nenhum bloco é criado.
+    try {
+      const [estudo] = await classificar([pedidoQuestoes.assunto]);
+
+      if (estudo === false) {
+        return respond({ error: "O TreinAI só cria blocos sobre conteúdos de estudo.", motivo: "fora-de-estudo" }, 422);
+      }
+
+      if (estudo === null) {
+        throw new Error("Classificação do assunto ilegível.");
+      }
+    } catch (error) {
+      falha = error instanceof Error ? error.message : String(error);
+      console.error("Erro ao conferir o assunto:", falha);
+      return falhaDaIA(falha);
+    }
 
     // Duas voltas a mais do que o necessário, para repor questões recusadas na conferência e na revisão.
     const voltas = Math.ceil(pedidoQuestoes.quantidade / QUESTOES_POR_VEZ) + 2;
@@ -1038,12 +1084,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return respond({ questoes });
     }
 
-    if (falha === QUOTA_ERROR) {
-      return respond({ error: "Limite de uso da IA atingido. Tente novamente mais tarde." }, 429);
-    }
-
     return falha
-      ? respond({ error: "Não consegui falar com a IA agora. Tente novamente em instantes." }, 502)
+      ? falhaDaIA(falha)
       : respond({ error: "Não consegui montar questões sobre esse assunto." }, 422);
   }
 

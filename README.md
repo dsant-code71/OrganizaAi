@@ -46,8 +46,8 @@ Com `false`:
 - EstudAI: cada resposta tem copiar/regenerar; mensagens enviadas podem ser
   editadas e reenviadas. Durante a geração, o botão de enviar vira parar. Em telas
   de toque, `Enter` quebra linha e só o botão envia.
-- TreinAI: escolha assunto, quantidade e nível. Os últimos títulos do chat
-  aparecem como sugestão de assunto. Dá para parar no meio e continuar depois.
+- TreinAI: escolha assunto, quantidade e nível. As últimas conversas
+  de estudo do chat aparecem como sugestão; assunto que não é de estudo é recusado. Dá para parar no meio e continuar depois.
 - TreinAI: no resultado, refaça só as erradas, crie tarefas de revisão (em uma
   lista com o nome do bloco), peça explicação no EstudAI ou tire da nota uma
   questão com problema.
@@ -240,8 +240,10 @@ O site é estático e publicado pela Vercel a partir do GitHub
   streaming. Ela pede até cinco questões por vez, recusa as incompletas ou
   repetidas e embaralha as alternativas. Depois, uma segunda consulta resolve as
   questões sem ver o gabarito: só passam aquelas em que a resposta coincide. O que
-  faltar é pedido de novo. Um bloco de 5 usa ao menos duas consultas à IA, e um de
-  10, quatro, mas cada bloco conta como uma requisição no limite de uso.
+  faltar é pedido de novo. Um bloco de 5 usa ao menos três consultas à IA, e um de
+  10, cinco, mas cada bloco conta como uma requisição no limite de uso.
+- Antes de gerar, a função confere se o assunto é de estudo e recusa os demais. Com
+  `mode: "assuntos"`, ela diz quais títulos do chat podem virar sugestão.
 - A cadeia é configurável:
 
 ```bash
