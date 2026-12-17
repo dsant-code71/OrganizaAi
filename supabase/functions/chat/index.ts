@@ -6,6 +6,14 @@ import {
   pedidoDeTitulo,
   TITULO_PADRAO,
 } from "./titulo.ts";
+import {
+  INSTRUCAO_QUESTOES,
+  lerPedido,
+  lerQuestoes,
+  pedidoDeQuestoes,
+  type Questao,
+  QUESTOES_POR_VEZ,
+} from "./questoes.ts";
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://organizai-dsant.vercel.app",
@@ -125,6 +133,8 @@ const RATE_LIMIT_MAX = envInt("CHAT_RATE_LIMIT_MAX", 20, 1, 1000);
 const RATE_LIMIT_WINDOW_SECONDS = envInt("CHAT_RATE_LIMIT_WINDOW_SECONDS", 3600, 60, 86400);
 // Folga para modelos que gastam parte da saída raciocinando antes de responder.
 const TITLE_MAX_TOKENS = 400;
+const QUESTIONS_MAX_TOKENS = 4096;
+const QUOTA_ERROR = "quota";
 const GEMINI_THINKING_LEVEL = (Deno.env.get("GEMINI_THINKING_LEVEL") ?? "low").toLowerCase();
 const GROQ_REASONING_EFFORT_RAW = Deno.env.get("GROQ_REASONING_EFFORT")?.trim().toLowerCase();
 const GROQ_REASONING_EFFORT = GROQ_REASONING_EFFORT_RAW ?? "low";
@@ -692,6 +702,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     retry?: boolean;
     guest?: boolean;
     needsTitle?: boolean;
+    mode?: string;
+    quantidade?: number;
+    nivel?: string;
+    instrucoes?: string;
     history?: Array<{ role?: string; content?: string }>;
   };
 
@@ -720,6 +734,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const isGuest = payload.guest === true;
   const content = typeof payload.content === "string" ? payload.content.trim() : "";
   const isRetry = !isGuest && payload.retry === true;
+  // TreinAI: devolve um bloco de questões em JSON, sem conversa nem histórico.
+  const pedidoQuestoes = payload.mode === "questoes" ? lerPedido(payload) : null;
 
   if (!content) {
     return respond({ error: "Mensagem vazia." }, 400);
@@ -736,7 +752,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let skipUserInsert = false;
   let shouldGenerateTitle = false;
 
-  if (isGuest) {
+  if (isGuest && !pedidoQuestoes) {
     const historico = Array.isArray(payload.history) ? payload.history : [];
 
     history = historico
@@ -753,7 +769,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }));
 
     shouldGenerateTitle = payload.needsTitle === true;
-  } else {
+  } else if (!isGuest) {
     if (!supabaseUrl || !anonKey) {
       return respond({ error: "Servidor não configurado." }, 500);
     }
@@ -776,44 +792,46 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     userId = userData.user.id;
-    conversationId = typeof payload.conversationId === "string" ? payload.conversationId.trim() : "";
+    if (!pedidoQuestoes) {
+      conversationId = typeof payload.conversationId === "string" ? payload.conversationId.trim() : "";
 
-    if (!conversationId) {
-      return respond({ error: "conversationId é obrigatório." }, 400);
-    }
+      if (!conversationId) {
+        return respond({ error: "conversationId é obrigatório." }, 400);
+      }
 
-    const { data: conversation, error: conversationError } = await db
-      .from("conversations")
-      .select("id, title")
-      .eq("id", conversationId)
-      .maybeSingle();
+      const { data: conversation, error: conversationError } = await db
+        .from("conversations")
+        .select("id, title")
+        .eq("id", conversationId)
+        .maybeSingle();
 
-    if (conversationError || !conversation) {
-      return respond({ error: "Conversa não encontrada." }, 404);
-    }
+      if (conversationError || !conversation) {
+        return respond({ error: "Conversa não encontrada." }, 404);
+      }
 
-    const { data: historyDesc } = await db
-      .from("messages")
-      .select("role, content, created_at")
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: false })
-      .limit(MAX_HISTORY_MESSAGES);
+      const { data: historyDesc } = await db
+        .from("messages")
+        .select("role, content, created_at")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: false })
+        .limit(MAX_HISTORY_MESSAGES);
 
-    history = (historyDesc ?? []).slice().reverse();
-    const lastMessage = history[history.length - 1];
-    skipUserInsert = isRetry && lastMessage?.role === "user" && lastMessage.content === content;
+      history = (historyDesc ?? []).slice().reverse();
+      const lastMessage = history[history.length - 1];
+      skipUserInsert = isRetry && lastMessage?.role === "user" && lastMessage.content === content;
 
-    shouldGenerateTitle = conversation.title === TITULO_PADRAO;
+      shouldGenerateTitle = conversation.title === TITULO_PADRAO;
 
-    if (!skipUserInsert) {
-      const { error: insertUserError } = await db.from("messages").insert({
-        conversation_id: conversationId,
-        role: "user",
-        content,
-      });
+      if (!skipUserInsert) {
+        const { error: insertUserError } = await db.from("messages").insert({
+          conversation_id: conversationId,
+          role: "user",
+          content,
+        });
 
-      if (insertUserError) {
-        return respond({ error: "Não foi possível salvar a mensagem." }, 500);
+        if (insertUserError) {
+          return respond({ error: "Não foi possível salvar a mensagem." }, 500);
+        }
       }
     }
   }
@@ -937,32 +955,90 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return { ok: false, quotaExceeded, detail: lastDetail };
   };
 
+  // Pergunta avulsa, com a resposta inteira de uma vez (título e questões).
+  const askText = async (question: string, maxTokens: number, options: PromptOptions): Promise<string> => {
+    const request = await openUpstream(
+      [{ role: "user", content: question }],
+      streamDeadline,
+      maxTokens,
+      options,
+    );
+
+    if (!request.ok) {
+      throw new Error(request.quotaExceeded ? QUOTA_ERROR : request.detail.slice(0, 300));
+    }
+
+    if (!request.upstream.body) {
+      throw new Error("Resposta da IA sem corpo.");
+    }
+
+    const read = request.candidate.provider === "gemini" ? streamGemini : streamOpenAI;
+    let raw = "";
+
+    for await (const delta of read(request.upstream.body, {}, {})) {
+      raw += delta;
+    }
+
+    return raw;
+  };
+
+  if (pedidoQuestoes) {
+    const questoes: Questao[] = [];
+    let falha = "";
+
+    // Uma volta a mais do que o necessário, para repor questões recusadas na conferência.
+    const voltas = Math.ceil(pedidoQuestoes.quantidade / QUESTOES_POR_VEZ) + 1;
+
+    for (let volta = 0; volta < voltas && questoes.length < pedidoQuestoes.quantidade; volta += 1) {
+      const faltam = Math.min(QUESTOES_POR_VEZ, pedidoQuestoes.quantidade - questoes.length);
+
+      try {
+        const raw = await askText(
+          pedidoDeQuestoes(pedidoQuestoes, faltam, questoes),
+          QUESTIONS_MAX_TOKENS,
+          { system: INSTRUCAO_QUESTOES, temperature: 0.5 },
+        );
+        questoes.push(...lerQuestoes(raw, questoes).slice(0, faltam));
+      } catch (error) {
+        falha = error instanceof Error ? error.message : String(error);
+        console.error("Erro ao gerar questões:", falha);
+
+        if (falha === QUOTA_ERROR) {
+          break;
+        }
+      }
+    }
+
+    console.log(JSON.stringify({
+      event: "ai_questions",
+      requested: pedidoQuestoes.quantidade,
+      delivered: questoes.length,
+      durationMs: Date.now() - startedAt,
+    }));
+
+    if (questoes.length > 0) {
+      return respond({ questoes });
+    }
+
+    if (falha === QUOTA_ERROR) {
+      return respond({ error: "Limite de uso da IA atingido. Tente novamente mais tarde." }, 429);
+    }
+
+    return falha
+      ? respond({ error: "Não consegui falar com a IA agora. Tente novamente em instantes." }, 502)
+      : respond({ error: "Não consegui montar questões sobre esse assunto." }, 422);
+  }
+
   // Pede o título à IA; se ele copiar a mensagem, tenta mais uma vez.
   const generateTitle = async (): Promise<string> => {
     for (const reforco of [false, true]) {
-      const request = await openUpstream(
-        [{ role: "user", content: pedidoDeTitulo(firstUserMessage, reforco) }],
-        streamDeadline,
-        TITLE_MAX_TOKENS,
-        { system: INSTRUCAO_TITULO, temperature: 0.2 },
+      const title = limparTitulo(
+        await askText(
+          pedidoDeTitulo(firstUserMessage, reforco),
+          TITLE_MAX_TOKENS,
+          { system: INSTRUCAO_TITULO, temperature: 0.2 },
+        ),
       );
-
-      if (!request.ok) {
-        throw new Error(request.quotaExceeded ? "quota" : request.detail.slice(0, 300));
-      }
-
-      if (!request.upstream.body) {
-        throw new Error("Resposta da IA sem corpo.");
-      }
-
-      const read = request.candidate.provider === "gemini" ? streamGemini : streamOpenAI;
-      let raw = "";
-
-      for await (const delta of read(request.upstream.body, {}, {})) {
-        raw += delta;
-      }
-
-      const title = limparTitulo(raw);
 
       if (title && !copiaMensagem(title, firstUserMessage)) {
         return title;

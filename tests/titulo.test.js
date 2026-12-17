@@ -4,63 +4,29 @@
 
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { registerHooks } = require('node:module');
-const { pathToFileURL } = require('node:url');
 const { CHAVES, iniciar, encerrar, abrir } = require('./apoio');
-
-const pasta = path.join(__dirname, '..', 'supabase', 'functions', 'chat');
-const importar = (arquivo) => import(pathToFileURL(path.join(pasta, arquivo)).href);
+const { ORIGEM, ia, importar, carregarFuncao, descarregarFuncao } = require('./funcao');
 
 const ENEM = 'Preciso de um cronograma de estudos para me preparar para o enem de 2027. '
   + 'Tenho como objetivo cursar sistemas de informação na ufba.';
-const ORIGEM = 'http://localhost:3000';
-
-let responder;
-let pedidosIA = [];
-let respostasIA = [];
-const fetchReal = globalThis.fetch;
 
 before(async () => {
   await iniciar();
-
-  // A função roda no Deno; aqui o cliente do banco e o ambiente são simulados.
-  registerHooks({
-    resolve: (alvo, contexto, seguir) => (alvo.startsWith('https://esm.sh/')
-      ? {
-        url: 'data:text/javascript,export const createClient=()=>({rpc:async()=>({data:true})})',
-        shortCircuit: true,
-      }
-      : seguir(alvo, contexto)),
-  });
-  const ambiente = { GROQ_API_KEY: 'x', SUPABASE_URL: 'http://banco.test', SUPABASE_ANON_KEY: 'x' };
-  globalThis.Deno = { env: { get: (nome) => ambiente[nome] }, serve: (fn) => { responder = fn; } };
-  globalThis.fetch = async (_, opcoes) => {
-    pedidosIA.push(JSON.parse(opcoes.body));
-    const texto = respostasIA.shift();
-    if (texto instanceof ReadableStream) {
-      return new Response(texto);
-    }
-    return typeof texto === 'number'
-      ? new Response('falha', { status: texto })
-      : new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: texto }, finish_reason: 'stop' }] })}\n\n`);
-  };
-  await importar('index.ts');
+  await carregarFuncao();
 });
 
 after(async () => {
-  globalThis.fetch = fetchReal;
-  delete globalThis.Deno;
+  descarregarFuncao();
   await encerrar();
 });
 
 beforeEach(() => {
-  pedidosIA = [];
-  respostasIA = [];
+  ia.pedidos = [];
+  ia.respostas = [];
 });
 
 async function perguntar(corpo) {
-  const resposta = await responder(new Request('http://funcao.test', {
+  const resposta = await ia.responder(new Request('http://funcao.test', {
     method: 'POST',
     headers: { Origin: ORIGEM },
     body: JSON.stringify({ guest: true, needsTitle: true, history: [], ...corpo }),
@@ -97,20 +63,20 @@ test('reconhece título copiado da mensagem', async () => {
 });
 
 test('visitante recebe título, e a resposta usa a instrução de estudos', async () => {
-  respostasIA = ['Aqui está o plano.', 'Cronograma de Estudos ENEM 2027'];
+  ia.respostas = ['Aqui está o plano.', 'Cronograma de Estudos ENEM 2027'];
   const { titulo } = await perguntar({ content: ENEM });
   assert.equal(titulo, 'Cronograma de Estudos ENEM 2027');
-  assert.match(pedidosIA[0].messages[0].content, /EstudAI/);
-  assert.match(pedidosIA[1].messages[0].content, /dá nome a conversas/);
-  assert.ok(pedidosIA[1].messages[1].content.includes(ENEM));
+  assert.match(ia.pedidos[0].messages[0].content, /EstudAI/);
+  assert.match(ia.pedidos[1].messages[0].content, /dá nome a conversas/);
+  assert.ok(ia.pedidos[1].messages[1].content.includes(ENEM));
 });
 
 test('título chega antes de a resposta terminar', async () => {
   let resposta;
   const dado = (texto) => new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: texto } }] })}\n\n`);
-  respostasIA = [new ReadableStream({ start: (controle) => { resposta = controle; } }), 'Cronograma ENEM 2027'];
+  ia.respostas = [new ReadableStream({ start: (controle) => { resposta = controle; } }), 'Cronograma ENEM 2027'];
 
-  const { body } = await responder(new Request('http://funcao.test', {
+  const { body } = await ia.responder(new Request('http://funcao.test', {
     method: 'POST',
     headers: { Origin: ORIGEM },
     body: JSON.stringify({ guest: true, needsTitle: true, history: [], content: ENEM }),
@@ -131,13 +97,13 @@ test('título chega antes de a resposta terminar', async () => {
 });
 
 test('título copiado é pedido de novo', async () => {
-  respostasIA = ['Plano.', 'Preciso de um cronograma de estudos', 'Cronograma ENEM 2027'];
+  ia.respostas = ['Plano.', 'Preciso de um cronograma de estudos', 'Cronograma ENEM 2027'];
   assert.equal((await perguntar({ content: ENEM })).titulo, 'Cronograma ENEM 2027');
-  assert.equal(pedidosIA.length, 3);
+  assert.equal(ia.pedidos.length, 3);
 });
 
 test('falha no título não atrapalha a resposta', async () => {
-  respostasIA = ['Plano.', 500, 500, 500];
+  ia.respostas = ['Plano.', 500, 500, 500];
   const { eventos, titulo } = await perguntar({ content: ENEM });
   assert.equal(titulo, undefined);
   assert.ok(eventos.some((evento) => evento.delta === 'Plano.'));
@@ -145,18 +111,18 @@ test('falha no título não atrapalha a resposta', async () => {
 });
 
 test('conversa que já tem título não gasta outro pedido', async () => {
-  respostasIA = ['Certo.'];
+  ia.respostas = ['Certo.'];
   await perguntar({ content: 'continue', needsTitle: false });
-  assert.equal(pedidosIA.length, 1);
+  assert.equal(ia.pedidos.length, 1);
 });
 
 test('conversa sem título usa a primeira mensagem', async () => {
-  respostasIA = ['Certo.', 'Cronograma ENEM 2027'];
+  ia.respostas = ['Certo.', 'Cronograma ENEM 2027'];
   await perguntar({
     content: 'e as redações?',
     history: [{ role: 'user', content: ENEM }, { role: 'assistant', content: 'Plano.' }],
   });
-  assert.ok(pedidosIA[1].messages[1].content.includes(ENEM));
+  assert.ok(ia.pedidos[1].messages[1].content.includes(ENEM));
 });
 
 test('título que chega antes da resposta aparece no topo e na lista', async () => {
