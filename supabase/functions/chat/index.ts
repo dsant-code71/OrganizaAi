@@ -1,4 +1,11 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
+import {
+  copiaMensagem,
+  INSTRUCAO_TITULO,
+  limparTitulo,
+  pedidoDeTitulo,
+  TITULO_PADRAO,
+} from "./titulo.ts";
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://organizai-dsant.vercel.app",
@@ -41,6 +48,7 @@ type Usage = {
   thoughtTokens?: number;
   totalTokens?: number;
 };
+type PromptOptions = { system?: string; temperature?: number };
 type StreamState = { finishReason?: string };
 type Boundary = { index: number; fenceOpen: boolean };
 type OpenUpstreamResult =
@@ -115,9 +123,8 @@ const CONTINUE_INSTRUCTION =
 const MAX_HISTORY_CHARS = envInt("AI_HISTORY_MAX_CHARS", 6000, 1000, 20000);
 const RATE_LIMIT_MAX = envInt("CHAT_RATE_LIMIT_MAX", 20, 1, 1000);
 const RATE_LIMIT_WINDOW_SECONDS = envInt("CHAT_RATE_LIMIT_WINDOW_SECONDS", 3600, 60, 86400);
-const TITLE_MAX_TOKENS = 32;
-const TITLE_MAX_CHARS = 60;
-const TITLE_INPUT_CHARS = 300;
+// Folga para modelos que gastam parte da saída raciocinando antes de responder.
+const TITLE_MAX_TOKENS = 400;
 const GEMINI_THINKING_LEVEL = (Deno.env.get("GEMINI_THINKING_LEVEL") ?? "low").toLowerCase();
 const GROQ_REASONING_EFFORT_RAW = Deno.env.get("GROQ_REASONING_EFFORT")?.trim().toLowerCase();
 const GROQ_REASONING_EFFORT = GROQ_REASONING_EFFORT_RAW ?? "low";
@@ -405,9 +412,10 @@ function buildGeminiContents(messages: ChatMessage[]) {
 function buildGeminiRequest(
   messages: ChatMessage[],
   maxTokens = SEGMENT_MAX_OUTPUT_TOKENS,
+  { system = SYSTEM_INSTRUCTION, temperature = 0.7 }: PromptOptions = {},
 ): string {
   const generationConfig: Record<string, unknown> = {
-    temperature: 0.7,
+    temperature,
     maxOutputTokens: maxTokens,
   };
 
@@ -416,17 +424,10 @@ function buildGeminiRequest(
   }
 
   return JSON.stringify({
-    systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+    systemInstruction: { parts: [{ text: system }] },
     contents: buildGeminiContents(messages),
     generationConfig,
   });
-}
-
-function buildProviderMessages(
-  _provider: Exclude<Provider, "gemini">,
-  messages: ChatMessage[],
-): ChatMessage[] {
-  return [{ role: "system", content: SYSTEM_INSTRUCTION }, ...messages];
 }
 
 function buildOpenAIRequest(
@@ -434,11 +435,12 @@ function buildOpenAIRequest(
   model: string,
   messages: ChatMessage[],
   maxTokens = SEGMENT_MAX_OUTPUT_TOKENS,
+  { system = SYSTEM_INSTRUCTION, temperature = 0.7 }: PromptOptions = {},
 ): string {
   const body: Record<string, unknown> = {
     model,
-    messages: buildProviderMessages(provider, messages),
-    temperature: 0.7,
+    messages: [{ role: "system", content: system }, ...messages],
+    temperature,
     stream: true,
   };
 
@@ -733,10 +735,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let history: ChatMessage[] = [];
   let skipUserInsert = false;
   let shouldGenerateTitle = false;
-  let userPromptForTitle = content;
-
-  const hasAssistantHistory = () =>
-    history.some((message) => message.role === "assistant" && message.content.trim().length > 0);
 
   if (isGuest) {
     const historico = Array.isArray(payload.history) ? payload.history : [];
@@ -754,7 +752,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         content: message.content as string,
       }));
 
-    shouldGenerateTitle = false;
+    shouldGenerateTitle = payload.needsTitle === true;
   } else {
     if (!supabaseUrl || !anonKey) {
       return respond({ error: "Servidor não configurado." }, 500);
@@ -805,8 +803,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const lastMessage = history[history.length - 1];
     skipUserInsert = isRetry && lastMessage?.role === "user" && lastMessage.content === content;
 
-    shouldGenerateTitle =
-      !isRetry && conversation.title === "Nova conversa" && !hasAssistantHistory();
+    shouldGenerateTitle = conversation.title === TITULO_PADRAO;
 
     if (!skipUserInsert) {
       const { error: insertUserError } = await db.from("messages").insert({
@@ -843,6 +840,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const messages = trimMessages(pending, MAX_HISTORY_CHARS);
+  const firstUserMessage = pending.find((message) => message.role === "user")?.content ?? content;
 
   const startedAt = Date.now();
   const streamDeadline = startedAt + CONTINUATION_MAX_MS;
@@ -851,6 +849,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     requestMessages: ChatMessage[],
     deadline: number,
     maxTokens?: number,
+    options?: PromptOptions,
   ): Promise<OpenUpstreamResult> => {
     let lastDetail = "";
     let quotaExceeded = false;
@@ -883,7 +882,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
               "Content-Type": "application/json",
               "x-goog-api-key": key,
             },
-            body: buildGeminiRequest(requestMessages, maxTokens),
+            body: buildGeminiRequest(requestMessages, maxTokens, options),
             signal: requestController.signal,
           });
         } else {
@@ -906,7 +905,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
           attempt = await fetch(OPENAI_BASE_URLS[candidate.provider], {
             method: "POST",
             headers,
-            body: buildOpenAIRequest(candidate.provider, candidate.model, requestMessages, maxTokens),
+            body: buildOpenAIRequest(
+              candidate.provider,
+              candidate.model,
+              requestMessages,
+              maxTokens,
+              options,
+            ),
             signal: requestController.signal,
           });
         }
@@ -930,6 +935,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     return { ok: false, quotaExceeded, detail: lastDetail };
+  };
+
+  // Pede o título à IA; se ele copiar a mensagem, tenta mais uma vez.
+  const generateTitle = async (): Promise<string> => {
+    for (const reforco of [false, true]) {
+      const request = await openUpstream(
+        [{ role: "user", content: pedidoDeTitulo(firstUserMessage, reforco) }],
+        streamDeadline,
+        TITLE_MAX_TOKENS,
+        { system: INSTRUCAO_TITULO, temperature: 0.2 },
+      );
+
+      if (!request.ok) {
+        throw new Error(request.quotaExceeded ? "quota" : request.detail.slice(0, 300));
+      }
+
+      if (!request.upstream.body) {
+        throw new Error("Resposta da IA sem corpo.");
+      }
+
+      const read = request.candidate.provider === "gemini" ? streamGemini : streamOpenAI;
+      let raw = "";
+
+      for await (const delta of read(request.upstream.body, {}, {})) {
+        raw += delta;
+      }
+
+      const title = limparTitulo(raw);
+
+      if (title && !copiaMensagem(title, firstUserMessage)) {
+        return title;
+      }
+    }
+
+    return "";
   };
 
   const initial = await openUpstream(messages, Math.min(streamDeadline, startedAt + MAX_TOTAL_MS));
@@ -1121,70 +1161,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
         if (shouldGenerateTitle && segmentsSaved > 0) {
           try {
-            const titlePrompt =
-              `Gere um título curto com no máximo 8 palavras para esta conversa de estudos. ` +
-              `Responda somente com o título, em português do Brasil, sem aspas, sem dois-pontos e sem pontuação final. ` +
-              `Pergunta do aluno: ${userPromptForTitle.slice(0, TITLE_INPUT_CHARS)}`;
-            const titleRequest = await openUpstream(
-              [{ role: "user", content: titlePrompt }],
-              streamDeadline,
-              TITLE_MAX_TOKENS,
-            );
+            const title = await generateTitle();
 
-            if (!titleRequest.ok) {
-              console.error(
-                "Erro ao gerar título:",
-                titleRequest.quotaExceeded ? "quota" : titleRequest.detail.slice(0, 300),
-              );
-              controller.enqueue(encoder.encode(sse({ titleFail: "upstream" })));
-            }
+            if (title && !isGuest && supabase) {
+              // Não troca um título que o aluno tenha escrito enquanto a resposta chegava.
+              const { error: titleError } = await supabase
+                .from("conversations")
+                .update({ title })
+                .eq("id", conversationId)
+                .eq("title", TITULO_PADRAO);
 
-            if (titleRequest.ok && titleRequest.upstream.body) {
-              const titleUsage: Usage = {};
-              const titleState: StreamState = {};
-              const titleIterator = titleRequest.candidate.provider === "gemini"
-                ? streamGemini(titleRequest.upstream.body, titleUsage, titleState)
-                : streamOpenAI(titleRequest.upstream.body, titleUsage, titleState);
-
-              let tituloBruto = "";
-              for await (const delta of titleIterator) {
-                tituloBruto += delta;
-              }
-
-              const tituloLimpo = tituloBruto
-                .split("\n")[0]
-                .replace(/^["'`\s]+|["'`\s]+$/g, "")
-                .replace(/[:.!?…;,]+/g, " ")
-                .replace(/\s+/g, " ")
-                .trim()
-                .split(" ")
-                .slice(0, 8)
-                .join(" ");
-
-              const limite = Math.min(TITLE_MAX_CHARS, tituloLimpo.length);
-              const corte = limite < tituloLimpo.length
-                ? tituloLimpo.lastIndexOf(" ", limite)
-                : limite;
-              const titulo = (corte > 0 ? tituloLimpo.slice(0, corte) : tituloLimpo.slice(0, limite)).trim();
-
-              if (titulo.length >= 2) {
-                if (!isGuest && supabase) {
-                  const { error: titleError } = await supabase
-                    .from("conversations")
-                    .update({ title: titulo })
-                    .eq("id", conversationId);
-
-                  if (titleError) {
-                    console.error("Erro ao salvar título:", titleError.message);
-                  }
-                }
-
-                controller.enqueue(encoder.encode(sse({ title: titulo })));
-              } else {
-                console.error("Título inválido:", tituloBruto.slice(0, 120));
-                controller.enqueue(encoder.encode(sse({ titleFail: "sanitize" })));
+              if (titleError) {
+                console.error("Erro ao salvar título:", titleError.message);
               }
             }
+
+            controller.enqueue(encoder.encode(sse(title ? { title } : { titleFail: "invalid" })));
           } catch (error) {
             console.error("Erro ao gerar título:", error);
             controller.enqueue(encoder.encode(sse({ titleFail: "exception" })));

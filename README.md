@@ -6,8 +6,8 @@ Aplicação web estática com dois módulos:
 - **EstudAI**: assistente de estudos com IA — **plataforma principal**.
 
 A URL raiz (`/`) redireciona para o EstudAI. O OrganizAI continua disponível em
-`/index.html` e no alias `/organizai`. O botão de menu no cabeçalho alterna
-entre os dois módulos.
+`/index.html` e no alias `/organizai`. A barra lateral (computador) e a barra
+inferior (celular) alternam entre os dois módulos.
 
 O fluxo de **Google OAuth** via Supabase Auth continua no projeto, mas está
 desativado por padrão. No modo atual (visitante), o app abre sem login e salva
@@ -26,10 +26,12 @@ Com `false`:
 
 - OrganizAI abre direto, sem tela de login.
 - Tarefas ficam em `organizaai.tarefas.visitante.v1` no `localStorage`.
+- As listas criadas ficam em `organizaai.listas.visitante.v1`; a lista aberta, em
+  `organizaai.lista-atual.v1`.
 - EstudAI abre direto e as conversas ficam em
   `organizaai.estudai.visitante.v1` no `localStorage`.
-- A cor dos detalhes é escolhida em Preferências (paleta ou cor livre) e fica
-  em `organizaai-cor-destaque` no `localStorage`, junto do tema.
+- A cor dos detalhes é escolhida no círculo colorido ao lado do botão de tema
+  (paleta ou cor livre) e fica em `organizaai-cor-destaque` no `localStorage`, junto do tema.
 - O chat chama a Edge Function com `guest: true`, sem gravar no Postgres.
 - `login.html`, `assets/js/auth/auth.js`, `assets/js/auth/login.js` e as migrations continuam intactos.
 
@@ -37,10 +39,16 @@ Com `false`:
 
 - EstudAI: busque conversas por título (e por conteúdo no modo visitante), fixe
   conversas no topo e navegue pelo menu de opções com as setas do teclado.
+- EstudAI: a IA dá título à conversa pelo assunto da primeira mensagem, sem
+  copiá-la. Um título escrito por você nunca é trocado.
 - EstudAI: cada resposta tem copiar/regenerar; mensagens enviadas podem ser
-  editadas e reenviadas. Durante a geração, o botão Enviar vira Parar.
+  editadas e reenviadas. Durante a geração, o botão de enviar vira parar. Em telas
+  de toque, `Enter` quebra linha e só o botão envia.
+- OrganizAI: crie listas em **Nova lista** e alterne entre elas na barra lateral
+  (no celular, em **Listas**). "Minhas tarefas" é fixa e recebe os planos da IA.
 - OrganizAI: `Ctrl + Enter` adiciona a tarefa; remover, concluir ou limpar a
-  lista mostra um aviso com **Desfazer**. Os contadores acompanham o filtro.
+  lista mostra um aviso com **Desfazer**. O título mostra quantas faltam, e as
+  concluídas descem para o fim da lista (só na tela; a ordem salva não muda).
 - Conversas fixadas ficam em `organizaai.estudai.fixadas.v1` no `localStorage`
   (preferência local, inclusive no modo autenticado).
 
@@ -68,29 +76,34 @@ assets/
   img/favicon.svg                  Ícone SVG
   img/favicon-32.png               Ícone PNG 32x32
   img/apple-touch-icon.png         Ícone iOS
+  fonts/                           Instrument Sans (licença OFL), hospedada no projeto
   css/base.css                     Base, variáveis e tema
-  css/auth.css                     Login, sidebar, conta e tema
+  css/app.css                      Barra lateral, barra inferior e peças comuns
+  css/auth.css                     Tela de entrada (login.html)
   css/todolist.css                 Lista de tarefas
   css/ia.css                       Estilos do chat
   js/app-config.js                 Flag de auth, Supabase e base URL
   js/core/supabase-config.js       Cria o cliente Supabase
   js/core/icons.js                 Ícones Lucide
-  js/core/app-menu.js              Menu de alternância entre plataformas
   js/core/theme.js                 Tema claro/escuro e cor dos detalhes
-  js/auth/auth.js                  Sessão, perfil, sidebar e logout
+  js/auth/auth.js                  Sessão, perfil, conta e logout
   js/auth/login.js                 Fluxo OAuth e redirecionamento
   js/todo/todolist.js              CRUD de tarefas (local ou Supabase)
+  js/todo/listas.js                Listas de tarefas (criar, abrir, renomear, excluir)
   js/ia/ia.js                      Conversas locais/Supabase, streaming e Markdown
   js/ia/config.js                  Adaptador público da configuração
 ia/
   index.html                       EstudAI — login + chat
+tests/                             Testes de ponta a ponta no Chrome
 supabase/
   config.toml
   migrations/0001_init.sql         Schema histórico (perfis/tarefas)
   migrations/0002_ai_chat.sql      Conversas/mensagens + trigger de perfil
   migrations/0003_remove_legacy.sql Limpeza de checklist/admin/CPF/papéis
   migrations/0004_chat_rate_limit.sql Limite de uso da função chat
+  migrations/0005_task_lists.sql   Listas de tarefas por usuário
   functions/chat/index.ts          Proxy autenticado para IA (Groq/Gemini/OpenRouter)
+  functions/chat/titulo.ts         Instrução e limpeza do título das conversas
 docs/
   DOCUMENTACAO.md                  Documentação técnica atual
   historico/tarefas.md             Material didático histórico
@@ -127,6 +140,19 @@ npx supabase secrets set GROQ_API_KEY=... GEMINI_API_KEY=... --project-ref zuucm
 
 Sem o provider Google habilitado, o botão de entrada retorna erro de provider.
 No modo visitante, a autenticação não é chamada.
+
+## Testes
+
+```bash
+npm install
+npm test
+```
+
+Os testes abrem o Chrome instalado na máquina, com a função de IA simulada: não
+gastam cota nem tocam no banco. Cobrem conversa, edição, regeneração, plano,
+perguntas, tarefas, desfazer, tema, contraste, navegação e telas de 320 a
+1280 px. É preciso internet, pois as bibliotecas vêm da CDN. Para usar outro
+navegador Chromium, defina `CHROME_PATH`.
 
 ## Desenvolvimento local
 
@@ -216,7 +242,7 @@ npx supabase secrets set GEMINI_MODEL=gemini-3.5-flash-lite --project-ref zuucmc
   apenas nos secrets do Supabase.
 - No modo visitante, a função `chat` aceita chamadas sem JWT (`guest: true`),
   mas exige `Origin` permitido, aplica limite de uso por IP e não aceita
-  `retry`/`needsTitle` do cliente. Risco residual: o endpoint continua anônimo.
+  `retry`. `needsTitle` acrescenta um pedido curto à IA na mesma requisição. Risco residual: o endpoint continua anônimo.
 - A função responde apenas a origens listadas em `ALLOWED_ORIGINS` (separadas
   por vírgula; padrão: produção + localhost). Configure com:
 

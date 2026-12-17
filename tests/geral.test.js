@@ -1,0 +1,218 @@
+'use strict';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { BASE, CHAVES, PLANO, PERGUNTAS, iniciar, encerrar, abrir, dadosAntigos } = require('./apoio');
+
+before(iniciar);
+after(encerrar);
+
+const tema = (p) => p.evaluate(() => document.documentElement.dataset.theme);
+const destaque = (p) => p.evaluate(
+  () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+);
+
+test('navegar entre os módulos no celular', async () => {
+  const t = await abrir('/ia/', { celular: true, dados: dadosAntigos() });
+  const p = t.pagina;
+  const barra = p.locator('.barra-nav');
+  await p.locator('.msg').first().waitFor();
+
+  await barra.getByRole('button', { name: 'Conversas' }).click();
+  await p.locator('.conversation-item', { hasText: 'Roma antiga' }).click();
+  await p.locator('.bubble', { hasText: 'Um general romano.' }).waitFor();
+  await p.locator('#sidebar').waitFor({ state: 'hidden' });
+
+  await barra.getByRole('link', { name: 'Tarefas' }).click();
+  await p.locator('.task-item').first().waitFor();
+  assert.ok(p.url().endsWith('/organizai'));
+
+  await barra.getByRole('button', { name: 'Listas' }).click();
+  await p.locator('.conversation-item', { hasText: 'Minhas tarefas' }).waitFor();
+  assert.equal(await p.locator('.todo-main').evaluate((el) => el.inert), true);
+  await barra.getByRole('link', { name: 'Tarefas' }).click();
+  await p.locator('#sidebar').waitFor({ state: 'hidden' });
+  assert.equal(await p.locator('.todo-main').evaluate((el) => el.inert), false);
+  await barra.getByRole('link', { name: 'Estudar' }).click();
+  await p.locator('.chat-main').waitFor();
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('menu da conversa aparece inteiro em tela baixa', async () => {
+  const t = await abrir('/ia/', {
+    celular: true, dados: dadosAntigos(), contexto: { viewport: { width: 740, height: 360 } },
+  });
+  const p = t.pagina;
+  await p.click('#sidebarToggle');
+  for (const indice of [0, 1]) {
+    await p.locator('.conversation-options').nth(indice).click();
+    const folga = await p.evaluate(() => {
+      const lista = document.getElementById('conversationsList').getBoundingClientRect();
+      const menu = document.querySelector('.conversation-menu:not([hidden])').getBoundingClientRect();
+      return [menu.top - lista.top, lista.bottom - menu.bottom];
+    });
+    assert.ok(folga.every((valor) => valor >= -1), `menu cortado: ${folga}`);
+    await p.keyboard.press('Escape');
+  }
+  await t.fechar();
+});
+
+test('renomear a conversa pelo topo', async () => {
+  const t = await abrir('/ia/', { dados: dadosAntigos() });
+  const p = t.pagina;
+  await p.locator('.conversation-item', { hasText: 'Fotossíntese' }).click();
+  await p.click('#editTitleBtn');
+  await p.fill('.conversation-edit-input', 'Plantas');
+  await p.press('.conversation-edit-input', 'Enter');
+  await p.locator('#chatTitle', { hasText: 'Plantas' }).waitFor();
+  assert.equal((await t.ler(CHAVES.conversas)).find((c) => c.id === 'c-fotos').title, 'Plantas');
+  await t.fechar();
+});
+
+test('cores de destaque mantêm contraste nos dois temas', async () => {
+  const t = await abrir('/ia/');
+  const baixos = await t.pagina.evaluate(() => {
+    const lum = (hex) => {
+      const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const razao = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    const cores = [...document.querySelectorAll('#accentSlot [data-accent-value]')].map((b) => b.dataset.accentValue);
+    const falhas = [];
+    for (const tema of ['light', 'dark']) {
+      window.OrganizaTema.aplicar(tema);
+      for (const cor of [...cores, '#4f46e5', '#ffff00', '#000000', '#808080']) {
+        window.OrganizaTema.aplicarCor(cor || null);
+        const v = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+        const pares = [['--accent', '--accent-contrast'], ['--accent-strong', '--accent-contrast'],
+          ['--accent-text', '--bg'], ['--accent-text', '--surface-2'], ['--text-muted', '--surface-2']];
+        for (const [a, b] of pares) {
+          const r = razao(v(a), v(b));
+          if (r < 4.5) {
+            falhas.push(`${tema} ${cor || 'padrão'} ${a}/${b} ${r.toFixed(2)}`);
+          }
+        }
+      }
+    }
+    return falhas;
+  });
+  assert.deepEqual(baixos, []);
+  await t.fechar();
+});
+
+test('raiz leva ao EstudAI', async () => {
+  const t = await abrir('/');
+  assert.equal(t.pagina.url(), `${BASE}/ia/`);
+  await t.fechar();
+});
+
+for (const rota of ['/ia/', '/organizai']) {
+  test(`trocar e lembrar o tema em ${rota}`, async () => {
+    const t = await abrir(rota, { contexto: { colorScheme: 'light' } });
+    const inicial = await tema(t.pagina);
+    await t.pagina.locator('.theme-toggle:visible').first().click();
+    const trocado = await tema(t.pagina);
+    assert.notEqual(trocado, inicial);
+    await t.pagina.reload();
+    assert.equal(await tema(t.pagina), trocado);
+    await t.pagina.goto(BASE + (rota === '/ia/' ? '/organizai' : '/ia/'));
+    assert.equal(await tema(t.pagina), trocado, 'o tema vale para os dois módulos');
+    await t.fechar();
+  });
+
+  test(`cor salva e restaurada em ${rota}`, async () => {
+    const t = await abrir(rota, { dados: { [CHAVES.cor]: '#7c3aed', [CHAVES.tema]: 'light' } });
+    const personalizada = await destaque(t.pagina);
+    await t.pagina.locator('.accent-toggle:visible').first().click();
+    await t.pagina.locator('.accent-reset:visible').first().click();
+    assert.notEqual(await destaque(t.pagina), personalizada);
+    await t.pagina.locator('.accent-swatch:visible').nth(3).click();
+    const escolhida = await destaque(t.pagina);
+    await t.pagina.reload();
+    assert.equal(await destaque(t.pagina), escolhida);
+    await t.fechar();
+  });
+}
+
+// Nada pode estourar a largura; alvos de toque precisam de 44px e campos de 16px.
+function conferirTela(pagina, toque) {
+  return pagina.evaluate((alvoDeToque) => {
+    const problemas = new Set();
+    const largura = document.documentElement.clientWidth;
+
+    if (document.documentElement.scrollWidth > largura) {
+      problemas.add(`rolagem lateral: ${document.documentElement.scrollWidth} > ${largura}`);
+    }
+
+    if (alvoDeToque) {
+      const alvos = 'button, a[href], select, textarea, summary, input:not([type="checkbox"])';
+      document.querySelectorAll(alvos).forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const visivel = el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+          && r.width > 1 && r.right > 0 && r.left < largura && !el.closest('[inert]');
+        if (!visivel) {
+          return;
+        }
+        const nome = el.id || el.className;
+        if (r.height < 43.5 || r.width < 43.5) {
+          problemas.add(`alvo pequeno: ${nome} ${Math.round(r.width)}x${Math.round(r.height)}`);
+        }
+        if (el.matches('input, textarea, select') && parseFloat(getComputedStyle(el).fontSize) < 16) {
+          problemas.add(`fonte menor que 16px: ${nome}`);
+        }
+      });
+    }
+
+    return [...problemas];
+  }, toque);
+}
+
+const telas = [
+  { width: 320, height: 568 },
+  { width: 375, height: 812 },
+  { width: 740, height: 360 },
+  { width: 820, height: 1180 },
+  { width: 1280, height: 800 },
+];
+
+for (const tela of telas) {
+  test(`telas cabem em ${tela.width}x${tela.height}`, async () => {
+    const toque = tela.width < 1000;
+    const contexto = { viewport: tela };
+    const agora = new Date().toISOString();
+    const dados = dadosAntigos();
+    const [conversaLonga] = dados[CHAVES.conversas];
+    dados[CHAVES.tarefas][0].texto = 'Palavra'.repeat(25);
+    dados[CHAVES.fixadas] = [conversaLonga.id];
+    conversaLonga.messages.push(
+      { role: 'user', content: 'x'.repeat(300), created_at: agora },
+      {
+        role: 'assistant',
+        content: `${PLANO}\n\n| A | B | C | D |\n|---|---|---|---|\n| coluna longa | coluna longa | coluna longa | coluna longa |\n`,
+        created_at: agora,
+      },
+      { role: 'assistant', content: PERGUNTAS, created_at: agora },
+    );
+
+    const problemas = {};
+
+    const tarefas = await abrir('/organizai', { celular: toque, contexto, dados });
+    await tarefas.pagina.locator('.task-item').nth(2).waitFor();
+    problemas.tarefas = await conferirTela(tarefas.pagina, toque);
+    await tarefas.fechar();
+
+    const conversa = await abrir('/ia/', { celular: toque, contexto, dados });
+    await conversa.pagina.locator('.quiz-card').waitFor();
+    problemas.conversa = await conferirTela(conversa.pagina, toque);
+    await conversa.fechar();
+
+    const vazia = await abrir('/ia/', { celular: toque, contexto });
+    await vazia.pagina.locator('#emptyState').waitFor();
+    problemas.vazia = await conferirTela(vazia.pagina, toque);
+    await vazia.fechar();
+
+    assert.deepEqual(problemas, { tarefas: [], conversa: [], vazia: [] });
+  });
+}

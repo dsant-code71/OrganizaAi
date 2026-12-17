@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Manual de Uso Completo — OrganizAI + EstudAI</title>
+<style>
+  :root {
+    --ink: #102027;
+    --muted: #5f7180;
+    --line: #d7e3ea;
+    --brand: #0f766e;
+    --brand2: #4338ca;
+    --soft: #f1f5f9;
+    --paper: #fff;
+    --warn: #b45309;
+    --danger: #b91c1c;
+    --ok: #15803d;
+    --teal-soft: #ecfeff;
+    --indigo-soft: #eef2ff;
+  }
+  * { box-sizing: border-box; }
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Aptos", Arial, sans-serif;
+    color: var(--ink);
+    font-size: 10.2pt;
+    line-height: 1.5;
+    background: #fff;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  h1, h2, h3, h4 { margin: 0 0 8pt; line-height: 1.15; color: #0b2630; }
+  h1 { font-size: 24pt; letter-spacing: -0.5pt; }
+  h2 { font-size: 16pt; margin-top: 2pt; }
+  h3 { font-size: 12.5pt; margin-top: 13pt; }
+  h4 { font-size: 10.8pt; margin-top: 10pt; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  small { color: var(--muted); }
+  code, .mono {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.7pt;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 4px;
+  }
+  pre {
+    background: #08131b;
+    color: #e6f1f5;
+    border-radius: 8pt;
+    padding: 10pt 12pt;
+    margin: 8pt 0 10pt;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.5pt;
+    line-height: 1.42;
+  }
+  pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt; font-size: 9pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 6pt 7pt; vertical-align: top; text-align: left; }
+  th { background: #e6f4f1; color: #0b4f48; font-weight: 700; }
+  tbody tr:nth-child(even) { background: #fbfdfe; }
+  .section { break-before: page; }
+  .section:first-of-type { break-before: auto; }
+  .kicker {
+    display: inline-block;
+    font-size: 8pt; font-weight: 800; letter-spacing: 1.4pt; text-transform: uppercase;
+    color: #fff; background: linear-gradient(90deg, var(--brand), var(--brand2));
+    padding: 4pt 9pt; border-radius: 999px; margin-bottom: 10pt;
+  }
+  .cover {
+    min-height: 247mm;
+    border: 1px solid var(--line);
+    border-top: 7pt solid var(--brand);
+    border-radius: 14pt;
+    padding: 26pt 28pt;
+    background:
+      radial-gradient(circle at 90% 8%, rgba(67,56,202,.14), transparent 34%),
+      radial-gradient(circle at 6% 96%, rgba(15,118,110,.14), transparent 32%),
+      #fff;
+    display: flex; flex-direction: column;
+  }
+  .cover h1 { font-size: 34pt; margin: 12pt 0 2pt; }
+  .cover .subtitle { font-size: 15pt; color: var(--brand); font-weight: 600; margin-bottom: 20pt; }
+  .cover .lead { font-size: 11.5pt; color: #334155; max-width: 145mm; }
+  .cover .meta { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8pt 18pt; }
+  .meta-item { border-top: 1px solid var(--line); padding-top: 6pt; }
+  .meta-item strong { display: block; font-size: 8pt; text-transform: uppercase; letter-spacing: .8pt; color: var(--muted); }
+  .badges { display: flex; flex-wrap: wrap; gap: 5pt; margin-top: 14pt; }
+  .badge { font-size: 8pt; font-weight: 700; border: 1px solid var(--line); background: #f8fafc; border-radius: 999px; padding: 3pt 8pt; }
+  .toc { columns: 2; column-gap: 22pt; }
+  .toc a { display: block; padding: 3pt 0; border-bottom: 1px dotted var(--line); }
+  .toc .n { color: var(--brand2); font-weight: 800; margin-right: 6pt; }
+  .callout {
+    border-left: 4pt solid var(--brand); background: var(--teal-soft);
+    padding: 9pt 12pt; border-radius: 0 8pt 8pt 0; margin: 10pt 0; break-inside: avoid;
+  }
+  .callout.warn { border-color: var(--warn); background: #fffbeb; }
+  .callout.danger { border-color: var(--danger); background: #fef2f2; }
+  .callout.ok { border-color: var(--ok); background: #f0fdf4; }
+  .callout.indigo { border-color: var(--brand2); background: var(--indigo-soft); }
+  .callout strong { color: #0b4f48; }
+  .callout.warn strong { color: #92400e; }
+  .callout.danger strong { color: #991b1b; }
+  .callout.ok strong { color: #166534; }
+  .callout.indigo strong { color: #3730a3; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .card { border: 1px solid var(--line); border-radius: 9pt; padding: 10pt 11pt; background: #fff; break-inside: avoid; }
+  .card h4 { margin-top: 0; color: var(--brand); }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+  .steps { counter-reset: step; list-style: none; padding-left: 0; }
+  .steps li {
+    counter-increment: step; position: relative; padding-left: 28pt; margin-bottom: 8pt; break-inside: avoid;
+  }
+  .steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 0;
+    width: 19pt; height: 19pt; border-radius: 50%; background: var(--brand); color: #fff;
+    font-weight: 800; font-size: 8.5pt; display: flex; align-items: center; justify-content: center;
+  }
+  .kbd {
+    display: inline-block; min-width: 20pt; text-align: center; padding: 2pt 5pt;
+    border: 1px solid #aebdca; border-bottom-width: 2pt; border-radius: 4pt;
+    background: #f8fafc; font-family: Consolas, monospace; font-size: 8pt; font-weight: 700;
+  }
+  .flow { display: flex; align-items: stretch; gap: 6pt; margin: 12pt 0; }
+  .flow .node {
+    flex: 1; border: 1px solid #b9ddd8; border-radius: 8pt; background: var(--teal-soft);
+    padding: 9pt; font-size: 8.8pt; text-align: center;
+  }
+  .flow .node b { display: block; color: var(--brand); margin-bottom: 3pt; }
+  .flow .arrow { align-self: center; color: var(--brand2); font-weight: 800; }
+  .tag { display: inline-block; font-size: 7.8pt; font-weight: 800; padding: 2pt 6pt; border-radius: 4pt; margin-right: 4pt; }
+  .tag.ok { background: #dcfce7; color: #166534; }
+  .tag.info { background: #e0f2fe; color: #075985; }
+  .tag.warn { background: #ffedd5; color: #9a3412; }
+  .tag.danger { background: #fee2e2; color: #991b1b; }
+  .chapter-no { font-size: 8pt; color: var(--brand); font-weight: 800; letter-spacing: 1pt; text-transform: uppercase; }
+  .footer-note { margin-top: 18pt; border-top: 1px solid var(--line); padding-top: 6pt; font-size: 8pt; color: var(--muted); }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li { padding-left: 18pt; position: relative; }
+  .checklist li::before { content: "☐"; position: absolute; left: 0; color: var(--brand2); font-weight: 800; }
+  .example {
+    border: 1px solid #c7e4df; background: #f8fffe; border-radius: 8pt; padding: 9pt 11pt; margin: 8pt 0;
+    font-family: Consolas, monospace; font-size: 8.7pt; white-space: pre-wrap; break-inside: avoid;
+  }
+  .hr { height: 1px; background: var(--line); margin: 12pt 0; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <span class="kicker">Documento de uso · edição 1.0</span>
+  <h1>OrganizAI + EstudAI</h1>
+  <div class="subtitle">Manual de Uso Completo</div>
+  <p class="lead">
+    Guia prático para estudantes, visitantes e administradores técnicos. Abrange navegação,
+    conversas com IA, criação de tarefas, planos de estudo, quizzes, preferências, execução
+    local, ativação opcional de login e resolução de problemas.
+  </p>
+  <div class="badges">
+    <span class="badge">Versão 1.1</span>
+    <span class="badge">16/12/2026</span>
+    <span class="badge">Modo padrão: visitante</span>
+    <span class="badge">Commit 60d544d</span>
+    <span class="badge">PT-BR</span>
+  </div>
+  <div class="meta">
+    <div class="meta-item"><strong>Publicação</strong> Vercel · arquivos estáticos</div>
+    <div class="meta-item"><strong>Backend</strong> Supabase + Edge Function chat</div>
+    <div class="meta-item"><strong>Entrada principal</strong> EstudAI em /ia/</div>
+    <div class="meta-item"><strong>Lista de tarefas</strong> OrganizAI em /organizai</div>
+    <div class="meta-item"><strong>Local recomendado</strong> npm run dev</div>
+    <div class="meta-item"><strong>Dados locais</strong> navegador e origem atuais</div>
+  </div>
+  <div class="footer-note">
+    Este manual não contém chaves privadas, tokens nem credenciais. A chave publishable do
+    Supabase é pública por design; segredos de IA ficam apenas nos secrets do Supabase.
+  </div>
+</section>
+
+<section class="section">
+  <div class="chapter-no">Índice</div>
+  <h1>Conteúdo</h1>
+  <div class="toc">
+    <div><a href="#m1"><span class="n">01</span> Antes de começar</a></div>
+    <div><a href="#m2"><span class="n">02</span> Modo visitante e modo autenticado</a></div>
+    <div><a href="#m3"><span class="n">03</span> Interface e navegação</a></div>
+    <div><a href="#m4"><span class="n">04</span> EstudAI: conversas</a></div>
+    <div><a href="#m5"><span class="n">05</span> EstudAI: mensagens e respostas</a></div>
+    <div><a href="#m6"><span class="n">06</span> Planos de estudo e tarefas</a></div>
+    <div><a href="#m7"><span class="n">07</span> Perguntas e quizzes</a></div>
+    <div><a href="#m8"><span class="n">08</span> OrganizAI: lista de tarefas</a></div>
+    <div><a href="#m9"><span class="n">09</span> Tema, cor e preferências</a></div>
+    <div><a href="#m10"><span class="n">10</span> Atalhos de teclado</a></div>
+    <div><a href="#m11"><span class="n">11</span> Fluxos recomendados de estudo</a></div>
+    <div><a href="#m12"><span class="n">12</span> Execução local</a></div>
+    <div><a href="#m13"><span class="n">13</span> Guia administrativo</a></div>
+    <div><a href="#m14"><span class="n">14</span> Solução de problemas</a></div>
+    <div><a href="#m15"><span class="n">15</span> Perguntas frequentes</a></div>
+    <div><a href="#m16"><span class="n">16</span> Privacidade e bons hábitos</a></div>
+  </div>
+  <div class="callout ok">
+    <strong>Comece aqui.</strong> Se você só quer usar a aplicação, leia os capítulos 1 a 11.
+    Os capítulos 12 e 13 são para quem vai executar, publicar ou administrar o sistema.
+  </div>
+</section>
+
+<section class="section" id="m1">
+  <div class="chapter-no">01 · Introdução</div>
+  <h1>Antes de começar</h1>
+  <p>
+    O sistema reúne dois módulos em uma mesma experiência. O <strong>EstudAI</strong> é o
+    assistente de estudos com IA e a plataforma principal. O <strong>OrganizAI</strong> é a
+    lista de tarefas usada para transformar planos em ações concretas.
+  </p>
+  <div class="grid three">
+    <div class="card"><h4>EstudAI</h4><p>Tire dúvidas, peça resumos, exercícios, planos e quizzes. As respostas aparecem em streaming e podem ser copiadas, editadas ou regeneradas.</p></div>
+    <div class="card"><h4>OrganizAI</h4><p>Adicione, priorize, conclua e remova tarefas. Ações destrutivas podem ser desfeitas por alguns segundos.</p></div>
+    <div class="card"><h4>Navegação única</h4><p>No computador, a barra lateral alterna entre os módulos. No celular, a barra inferior leva a Estudar, Tarefas e às conversas ou listas.</p></div>
+  </div>
+  <h3>Endereços</h3>
+  <table>
+    <thead><tr><th>Ambiente</th><th>Endereço</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>Local</td><td class="mono">http://localhost:3000/</td><td>Redireciona para o EstudAI</td></tr>
+      <tr><td>EstudAI direto</td><td class="mono">/ia/</td><td>Abre o chat</td></tr>
+      <tr><td>OrganizAI direto</td><td class="mono">/organizai</td><td>Abre a lista de tarefas</td></tr>
+      <tr><td>Produção</td><td class="mono">https://organizai-dsant.vercel.app</td><td>Abre o EstudAI</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <strong>Não use</strong> <span class="mono">npx serve .</span> para desenvolver. Use
+    <span class="mono">npm run dev</span>, pois o servidor local replica as regras do
+    <span class="mono">vercel.json</span>.
+  </div>
+</section>
+
+<section class="section" id="m2">
+  <div class="chapter-no">02 · Modos</div>
+  <h1>Modo visitante e modo autenticado</h1>
+  <h2>Modo visitante — padrão atual</h2>
+  <p>
+    A aplicação abre sem login. Tarefas, conversas e preferências ficam salvas no
+    <span class="mono">localStorage</span> do navegador. O chat envia a mensagem à Edge Function
+    com <span class="mono">guest: true</span> e não grava no banco.
+  </p>
+  <table>
+    <thead><tr><th>Dado</th><th>Chave no navegador</th></tr></thead>
+    <tbody>
+      <tr><td>Tarefas</td><td class="mono">organizaai.tarefas.visitante.v1</td></tr>
+      <tr><td>Conversas e mensagens</td><td class="mono">organizaai.estudai.visitante.v1</td></tr>
+      <tr><td>Conversas fixadas</td><td class="mono">organizaai.estudai.fixadas.v1</td></tr>
+      <tr><td>Listas de tarefas</td><td class="mono">organizaai.listas.visitante.v1</td></tr>
+      <tr><td>Tema</td><td class="mono">organizaai-tema</td></tr>
+      <tr><td>Cor de destaque</td><td class="mono">organizaai-cor-destaque</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <strong>Limites do modo visitante.</strong> Os dados existem apenas neste navegador e nesta
+    origem. Outro navegador, outro dispositivo, modo privado ou domínio diferente terão dados
+    separados. Limpar os dados do site apaga tarefas e conversas.
+  </div>
+  <h2>Modo autenticado — opcional</h2>
+  <p>
+    Quando a flag <span class="mono">ORGANIZAAI_AUTH_ENABLED</span> é <span class="mono">true</span>,
+    o acesso passa a exigir Google via Supabase Auth. As tarefas e conversas são gravadas no
+    Postgres com isolamento por RLS; conversas fixadas continuam como preferência local.
+  </p>
+  <div class="flow">
+    <div class="node"><b>Entrar</b>Google OAuth</div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Perfil</b>criado por trigger</div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Validação</b>ativo = true</div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Dados</b>RLS por usuário</div>
+  </div>
+  <p class="small">A ativação é uma decisão administrativa. Veja o capítulo 13.</p>
+</section>
+
+<section class="section" id="m3">
+  <div class="chapter-no">03 · Navegação</div>
+  <h1>Interface e navegação</h1>
+  <h2>Trocar de módulo</h2>
+  <ul>
+    <li>No computador, use <strong>EstudAI</strong> e <strong>OrganizAI</strong> no alto da barra lateral. O módulo atual fica em amarelo.</li>
+    <li>Abaixo, a barra lateral mostra as conversas no EstudAI e as listas de tarefas no OrganizAI.</li>
+    <li>No celular, a barra inferior tem <strong>Estudar</strong> e <strong>Tarefas</strong>. O primeiro botão é <strong>Conversas</strong> no EstudAI e <strong>Listas</strong> no OrganizAI.</li>
+  </ul>
+  <h2>Tela do EstudAI</h2>
+  <table>
+    <thead><tr><th>Área</th><th>O que fazer</th></tr></thead>
+    <tbody>
+      <tr><td>Barra lateral (no celular, tela Conversas)</td><td>Nova conversa, busca, lista de conversas, preferências e conta</td></tr>
+      <tr><td>Cabeçalho da conversa</td><td>Título da conversa. No computador, o lápis edita o título; no celular, há botões de tema e de nova conversa</td></tr>
+      <tr><td>Área de mensagens</td><td>Histórico da conversa, cards de plano e cards de quiz</td></tr>
+      <tr><td>Campo de mensagem</td><td>Texto e botão redondo com seta, que envia; durante a resposta, ele para a geração</td></tr>
+      <tr><td>Estado vazio</td><td>Sugestões por matéria e aviso de modo visitante</td></tr>
+    </tbody>
+  </table>
+  <h2>Tela do OrganizAI</h2>
+  <ul>
+    <li>Barra lateral (no celular, tela Listas) com as listas e quantas tarefas faltam em cada uma.</li>
+    <li>Nome da lista aberta e título com quantas tarefas faltam e barra de progresso.</li>
+    <li>Campo “Adicionar tarefa” com o botão +. No celular, ele fica embaixo da tela.</li>
+    <li>Filtros, lista e botão de limpar lista.</li>
+  </ul>
+  <div class="callout indigo">
+    <strong>Dica.</strong> No celular, toque em <strong>Conversas</strong> para buscar, abrir ou criar
+    uma conversa e em <strong>Estudar</strong> para voltar ao chat.
+  </div>
+</section>
+
+<section class="section" id="m4">
+  <div class="chapter-no">04 · EstudAI</div>
+  <h1>Conversas</h1>
+  <h2>Criar uma conversa</h2>
+  <ol class="steps">
+    <li>Abra <span class="mono">/ia/</span>. No modo visitante, a tela do chat aparece diretamente.</li>
+    <li>Clique em <strong>Nova conversa</strong> para começar do zero. No celular, toque em +.</li>
+    <li>Digite sua pergunta no campo inferior e clique no botão de enviar. No computador, <span class="kbd">Enter</span> também envia.</li>
+    <li>Para quebrar linha, use <span class="kbd">Shift</span> + <span class="kbd">Enter</span> no computador. Em telas de toque, <span class="kbd">Enter</span> quebra a linha e só o botão envia.</li>
+  </ol>
+  <div class="callout">
+    <strong>Tamanho da mensagem.</strong> O campo aceita até 4000 caracteres. Mensagens maiores
+    devem ser divididas em duas perguntas.
+  </div>
+  <p>Depois da primeira resposta, a conversa recebe um título automático com o assunto, como “Cronograma de Estudos ENEM 2027”. Você pode trocá-lo quando quiser, e o título que você escrever é mantido.</p>
+  <h2>Buscar e organizar</h2>
+  <ul>
+    <li>O campo “Buscar conversas” filtra por título. No modo visitante, também busca dentro das mensagens.</li>
+    <li>A lista agrupa conversas em <strong>Hoje</strong>, <strong>Últimos 7 dias</strong> e <strong>Mais antigas</strong>.</li>
+    <li>O menu “...” de uma conversa oferece fixar/desafixar, editar título e excluir.</li>
+    <li>Conversas fixadas ficam no topo da lista.</li>
+    <li>Ao excluir, confirme no próprio menu. A confirmação evita perda acidental.</li>
+  </ul>
+  <h2>Sugestões iniciais</h2>
+  <p>
+    Quando não há conversa, a tela mostra exemplos por matéria. Clicar em uma sugestão preenche
+    e envia o prompt automaticamente:
+  </p>
+  <ul>
+    <li>Matemática — Pitágoras</li>
+    <li>Biologia — Mitose e meiose</li>
+    <li>História — Revolução Industrial</li>
+    <li>Português — Figuras de linguagem</li>
+    <li>Planejamento — Semana</li>
+  </ul>
+</section>
+
+<section class="section" id="m5">
+  <div class="chapter-no">05 · EstudAI</div>
+  <h1>Mensagens e respostas</h1>
+  <h2>Durante a geração</h2>
+  <ul>
+    <li>O texto aparece progressivamente, trecho por trecho.</li>
+    <li>O botão de enviar vira um botão de <strong>parar</strong>. Clique para interromper a resposta.</li>
+    <li>Respostas muito longas são divididas em segmentos e continuadas automaticamente.</li>
+    <li>Cada segmento vira uma mensagem separada do assistente.</li>
+  </ul>
+  <h2>Ações nas mensagens</h2>
+  <table>
+    <thead><tr><th>Ação</th><th>Como usar</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>Copiar</td><td>Botão copiar na resposta</td><td>Copia o texto da resposta</td></tr>
+      <tr><td>Regenerar</td><td>Botão regenerar na resposta</td><td>Apaga a última resposta e gera outra para a mesma pergunta</td></tr>
+      <tr><td>Editar mensagem</td><td>Botão editar na mensagem enviada por você</td><td>Abre caixa de texto; Salvar e reenviar gera nova resposta</td></tr>
+      <tr><td>Cancelar edição</td><td><span class="kbd">Esc</span> ou botão Cancelar</td><td>Restaura a mensagem original</td></tr>
+      <tr><td>Confirmar edição</td><td><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></td><td>Salva e reenvia</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <strong>Atenção.</strong> Editar uma mensagem descarta o trecho posterior da conversa e gera
+    uma nova resposta. Use quando quiser refazer a partir daquele ponto.
+  </div>
+  <h2>Formatação das respostas</h2>
+  <p>
+    Respostas usam Markdown com tabelas, listas e blocos de código. O conteúdo é sanitizado
+    antes de aparecer. Matemática deve ser escrita em texto legível, sem LaTeX:
+  </p>
+  <div class="example">c = √(6² + 8²) = √(36 + 64) = √100 = 10
+área = b · h ÷ 2
+x ≈ 3,14
+fração: a/b</div>
+  <p class="small">
+    Use √, ², ³, ·, ÷, ≈, π e frações como a/b. Evite $, $$, comandos \sqrt, \frac e similares.
+  </p>
+</section>
+
+<section class="section" id="m6">
+  <div class="chapter-no">06 · Integração</div>
+  <h1>Planos de estudo e tarefas</h1>
+  <p>
+    Quando você pede um guia, plano, cronograma ou roteiro, a IA escreve o guia em Markdown e
+    anexa um bloco estruturado com tópicos acionáveis. O EstudAI transforma esse bloco em um
+    card interativo; o JSON não aparece na conversa.
+  </p>
+  <h2>Como gerar um plano</h2>
+  <div class="example">Monte um plano de estudos de 5 dias para revisar funções quadráticas para a prova de sexta, com prioridades.</div>
+  <ol class="steps">
+    <li>Envie o pedido ao EstudAI.</li>
+    <li>Aguarde o guia e o card <strong>Plano de estudos</strong>.</li>
+    <li>Marque os tópicos que deseja transformar em tarefas.</li>
+    <li>Ajuste a prioridade de cada tópico: alta, média, baixa ou nenhuma.</li>
+    <li>Clique em <strong>Adicionar N tarefas</strong>.</li>
+    <li>Clique em <strong>Ver tarefas</strong> para abri-las em Minhas tarefas, no OrganizAI.</li>
+  </ol>
+  <div class="callout ok">
+    <strong>Destino das tarefas.</strong> No modo visitante, elas entram em
+    <span class="mono">organizaai.tarefas.visitante.v1</span>. No modo autenticado, entram na
+    tabela <span class="mono">tasks</span> do seu usuário. Em ambos os casos, usam a mesma
+    lista do OrganizAI.
+  </div>
+  <h2>Se o plano estiver incompleto</h2>
+  <ul>
+    <li>Durante a geração, aparece “Montando plano de estudos...”.</li>
+    <li>Se o JSON for interrompido, o sistema recupera os itens completos.</li>
+    <li>Se nada puder ser recuperado, o bloco é descartado sem mostrar erro técnico.</li>
+    <li>Nesses casos, peça “resuma o plano em tópicos curtos” e tente novamente.</li>
+  </ul>
+</section>
+
+<section class="section" id="m7">
+  <div class="chapter-no">07 · Avaliação</div>
+  <h1>Perguntas e quizzes</h1>
+  <p>
+    Pedidos por perguntas, exercícios, quiz ou teste fazem a IA anexar um bloco estruturado com
+    enunciados, alternativas e índices das respostas corretas. O EstudAI renderiza um card de
+    quiz e esconde o gabarito.
+  </p>
+  <h2>Como gerar um quiz</h2>
+  <div class="example">Crie 3 perguntas de múltipla escolha sobre mitose e meiose, com explicações depois.</div>
+  <ol class="steps">
+    <li>Envie o pedido.</li>
+    <li>Aguarde o card <strong>Perguntas de estudo</strong>.</li>
+    <li>Marque uma alternativa por pergunta quando for escolha única.</li>
+    <li>Em perguntas de múltipla resposta, marque todas as alternativas corretas.</li>
+    <li>Clique em <strong>Enviar respostas</strong>.</li>
+    <li>Veja a correção local e a explicação gerada pela IA logo depois.</li>
+  </ol>
+  <h2>Interpretação da correção</h2>
+  <table>
+    <thead><tr><th>Indicador</th><th>Significado</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag ok">Verde</span></td><td>Alternativa correta</td></tr>
+      <tr><td><span class="tag danger">Vermelho</span></td><td>Alternativa incorreta marcada por você</td></tr>
+      <tr><td>Resumo “Você acertou X de Y”</td><td>Total de acertos naquele card</td></tr>
+      <tr><td>Mensagem seguinte da IA</td><td>Explicação dos acertos e erros</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <strong>Não recarregue a página</strong> depois de enviar as respostas se quiser ver a
+    explicação na mesma conversa. O card fica marcado como enviado.
+  </div>
+</section>
+
+<section class="section" id="m8">
+  <div class="chapter-no">08 · OrganizAI</div>
+  <h1>Lista de tarefas</h1>
+  <h2>Usar várias listas</h2>
+  <ul>
+    <li><strong>Minhas tarefas</strong> é a lista fixa. Ela guarda as tarefas antigas e as que vêm dos planos do EstudAI.</li>
+    <li>Para criar outra, clique em <strong>Nova lista</strong>, digite o nome e pressione <span class="kbd">Enter</span>. No celular, toque em Listas e depois em Nova.</li>
+    <li>Clique no nome de uma lista para abri-la. As tarefas novas entram na lista aberta.</li>
+    <li>O menu “...” de cada lista permite renomear ou excluir. Excluir apaga também as tarefas dela, pede confirmação e não pode ser desfeito.</li>
+  </ul>
+  <h2>Adicionar tarefa</h2>
+  <ol class="steps">
+    <li>Abra o OrganizAI na barra lateral ou, no celular, toque em Tarefas.</li>
+    <li>Digite o texto no campo “Adicionar tarefa”.</li>
+    <li>Clique em +, pressione <span class="kbd">Enter</span> no campo ou <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> em qualquer ponto da página.</li>
+  </ol>
+  <h2>Prioridade e ordem</h2>
+  <ul>
+    <li>Cada tarefa tem um seletor com Sem prioridade, Alta, Média e Baixa. As barrinhas ao lado mostram o nível.</li>
+    <li>A lista ordena por prioridade, depois pela ordem de criação e depois pela data. As concluídas descem para o fim.</li>
+    <li>Ao subir a prioridade, a tarefa sobe na lista com animação suave.</li>
+  </ul>
+  <h2>Concluir, remover e desfazer</h2>
+  <table>
+    <thead><tr><th>Ação</th><th>Como usar</th><th>Desfazer</th></tr></thead>
+    <tbody>
+      <tr><td>Concluir</td><td>Caixa à esquerda da tarefa</td><td>Sim, pelo aviso temporário</td></tr>
+      <tr><td>Marcar como pendente</td><td>A mesma caixa, já marcada</td><td>Sim</td></tr>
+      <tr><td>Remover</td><td>Botão de lixo na tarefa</td><td>Sim</td></tr>
+      <tr><td>Limpar lista</td><td>Botão ao lado dos filtros; no celular, abaixo da lista</td><td>Sim. Limpa só a lista aberta</td></tr>
+    </tbody>
+  </table>
+  <p>
+    O aviso com <strong>Desfazer</strong> fica disponível por aproximadamente 6,5 segundos.
+    Depois disso, a ação se torna permanente no modo de armazenamento em uso.
+  </p>
+  <h2>Filtros e contadores</h2>
+  <ul>
+    <li><strong>Todas:</strong> mostra a lista inteira.</li>
+    <li><strong>A fazer:</strong> mostra o que ainda está pendente.</li>
+    <li><strong>Concluídas:</strong> mostra apenas tarefas finalizadas.</li>
+    <li>O título diz quantas faltam, e a barra amarela mostra quantas já foram concluídas.</li>
+  </ul>
+</section>
+
+<section class="section" id="m9">
+  <div class="chapter-no">09 · Preferências</div>
+  <h1>Tema, cor e preferências</h1>
+  <p>
+    No computador, a cor e o tema ficam no rodapé da barra lateral. No celular, o tema fica no
+    alto da tela, e os dois ficam no rodapé da tela Listas ou Conversas. As escolhas são salvas no navegador.
+  </p>
+  <h2>Tema claro e escuro</h2>
+  <ul>
+    <li>O botão de lua ou sol alterna entre claro e escuro.</li>
+    <li>Sem escolha salva, o sistema segue <span class="mono">prefers-color-scheme</span>.</li>
+    <li>A preferência escolhida persiste entre sessões.</li>
+  </ul>
+  <h2>Cor de destaque</h2>
+  <p>
+    Clique no círculo colorido e escolha uma cor pronta ou uma cor livre. A aplicação ajusta o tom
+    para manter a legibilidade nos dois temas.
+  </p>
+  <table>
+    <thead><tr><th>Cor</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td>Azul caneta</td><td>Padrão, com tom mais claro no tema escuro</td></tr>
+      <tr><td>Azul-petróleo · Roxo · Rosa</td><td>Alternativas próximas do azul</td></tr>
+      <tr><td>Vermelho · Laranja</td><td>Tons quentes para destaque forte</td></tr>
+      <tr><td>Verde · Turquesa</td><td>Tons frios</td></tr>
+      <tr><td>Cor livre</td><td>Seletor personalizado em hexadecimal</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <strong>Sincronização.</strong> Tema e cor são globais para os dois módulos porque usam as
+    mesmas chaves no <span class="mono">localStorage</span>.
+  </div>
+</section>
+
+<section class="section" id="m10">
+  <div class="chapter-no">10 · Atalhos</div>
+  <h1>Atalhos de teclado</h1>
+  <table>
+    <thead><tr><th>Atalho</th><th>Onde</th><th>Ação</th></tr></thead>
+    <tbody>
+      <tr><td><span class="kbd">Enter</span></td><td>Campo de tarefa</td><td>Adiciona tarefa</td></tr>
+      <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></td><td>Qualquer ponto do OrganizAI</td><td>Adiciona a tarefa digitada</td></tr>
+      <tr><td><span class="kbd">⌘</span> + <span class="kbd">Enter</span></td><td>OrganizAI no macOS</td><td>Adiciona tarefa</td></tr>
+      <tr><td><span class="kbd">Enter</span></td><td>Campo de mensagem, no computador</td><td>Envia mensagem</td></tr>
+      <tr><td><span class="kbd">Shift</span> + <span class="kbd">Enter</span></td><td>Campo de mensagem</td><td>Insere quebra de linha</td></tr>
+      <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></td><td>Edição de mensagem</td><td>Salva e reenvia</td></tr>
+      <tr><td><span class="kbd">Esc</span></td><td>Edição de mensagem</td><td>Cancela a edição</td></tr>
+      <tr><td><span class="kbd">Esc</span></td><td>Menu de opções e telas Conversas e Listas</td><td>Fecha</td></tr>
+      <tr><td><span class="kbd">↑</span> / <span class="kbd">↓</span></td><td>Menu de opções da conversa ou lista</td><td>Navega pelas opções</td></tr>
+    </tbody>
+  </table>
+  <p class="small">No macOS, use ⌘ onde o atalho indica Ctrl.</p>
+</section>
+
+<section class="section" id="m11">
+  <div class="chapter-no">11 · Rotina</div>
+  <h1>Fluxos recomendados de estudo</h1>
+  <h2>Fluxo rápido de revisão</h2>
+  <ol class="steps">
+    <li>Peça um resumo em tópicos de uma matéria.</li>
+    <li>Peça exemplos simples dos conceitos mais difíceis.</li>
+    <li>Peça três perguntas de múltipla escolha.</li>
+    <li>Responda ao quiz e leia a explicação.</li>
+    <li>Peça um plano de estudos com os pontos que errou.</li>
+    <li>Adicione as tarefas ao OrganizAI e priorize as mais urgentes.</li>
+  </ol>
+  <h2>Fluxo semanal</h2>
+  <div class="flow">
+    <div class="node"><b>Segunda</b>Diagnóstico com quiz</div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Terça</b>Explicações e exemplos</div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Quarta</b>Plano em tarefas</div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Sexta</b>Revisão e novo quiz</div>
+  </div>
+  <h2>Exemplos de prompts</h2>
+  <div class="example">Explique o Teorema de Pitágoras como se eu estivesse no 9º ano, com um exemplo numérico passo a passo.</div>
+  <div class="example">Resuma a Revolução Industrial em 6 tópicos e depois crie 3 perguntas sobre o conteúdo.</div>
+  <div class="example">Me ajude a montar um cronograma de estudos para a semana com matemática, biologia e português.</div>
+  <div class="example">Corrija este cálculo sem LaTeX e explique o erro: c = √(6² + 8²) = √(36 + 64) = √100 = 11.</div>
+  <div class="callout ok">
+    <strong>Boas práticas.</strong> Especifique sua série ou nível, peça exemplos curtos e diga
+    quando quiser que a IA guie o raciocínio em vez de dar a resposta final.
+  </div>
+</section>
+
+<section class="section" id="m12">
+  <div class="chapter-no">12 · Operação</div>
+  <h1>Execução local</h1>
+  <h2>Iniciar o servidor</h2>
+  <pre><code>npm run dev</code></pre>
+  <p>
+    O script <span class="mono">scripts/dev-server.js</span> usa Node puro, lê
+    <span class="mono">vercel.json</span> e aplica:
+  </p>
+  <ul>
+    <li><span class="mono">/</span> → redirect 307 para <span class="mono">/ia/</span></li>
+    <li><span class="mono">/organizai</span> → rewrite para <span class="mono">/index.html</span></li>
+    <li>Headers de segurança idênticos aos da produção</li>
+  </ul>
+  <h2>Portas</h2>
+  <table>
+    <thead><tr><th>Situação</th><th>Comando</th><th>URL</th></tr></thead>
+    <tbody>
+      <tr><td>Padrão</td><td class="mono">npm run dev</td><td class="mono">http://localhost:3000</td></tr>
+      <tr><td>Porta alternativa</td><td class="mono">PORT=3001 npm run dev</td><td class="mono">http://localhost:3001</td></tr>
+      <tr><td>Bind explícito</td><td class="mono">HOST=127.0.0.1 PORT=3001 npm run dev</td><td class="mono">http://127.0.0.1:3001</td></tr>
+    </tbody>
+  </table>
+  <p class="small">No Windows PowerShell, defina a variável antes do comando: <span class="mono">$env:PORT='3001'; npm run dev</span>.</p>
+  <h2>Função chat local</h2>
+  <pre><code>npx supabase functions serve chat --env-file ./supabase/.env.local</code></pre>
+  <p>
+    O arquivo <span class="mono">supabase/.env.local</span> deve conter as chaves de IA e as
+    variáveis da função. Ele não deve ser versionado. O frontend local aponta para a função
+    Supabase configurada em <span class="mono">app-config.js</span>.
+  </p>
+  <div class="callout warn">
+    <strong>Atenção.</strong> Rodar apenas <span class="mono">npm run dev</span> serve o frontend.
+    Para testar o chat, a Edge Function precisa estar disponível no projeto Supabase configurado.
+  </div>
+</section>
+
+<section class="section" id="m13">
+  <div class="chapter-no">13 · Administração</div>
+  <h1>Guia administrativo</h1>
+  <h2>Quando ativar o login</h2>
+  <p>
+    Ative o login quando precisar de dados por usuário, sincronização entre dispositivos,
+    auditoria básica de perfil ou bloqueio de usuários inativos. Para uma demonstração local
+    simples, mantenha o modo visitante.
+  </p>
+  <h2> checklist de ativação</h2>
+  <ul class="checklist">
+    <li>Configurar o provider Google no Supabase Auth.</li>
+    <li>Cadastrar a URL de callback do Supabase no Google Cloud.</li>
+    <li>Incluir Site URL e Redirect URLs no Supabase.</li>
+    <li>Aplicar as migrations com <span class="mono">npx supabase db push</span>.</li>
+    <li>Configurar secrets de IA e origens permitidas.</li>
+    <li>Publicar a função chat.</li>
+    <li>Alterar <span class="mono">window.ORGANIZAAI_AUTH_ENABLED</span> para <span class="mono">true</span>.</li>
+    <li>Testar login, perfil ativo, tarefas e conversas em produção e local.</li>
+  </ul>
+  <h3>URLs de autenticação</h3>
+  <table>
+    <thead><tr><th>Uso</th><th>URL</th></tr></thead>
+    <tbody>
+      <tr><td>Callback no Google</td><td class="mono">https://&lt;PROJECT_REF&gt;.supabase.co/auth/v1/callback</td></tr>
+      <tr><td>Site URL de produção</td><td class="mono">https://organizai-dsant.vercel.app</td></tr>
+      <tr><td>Redirect de produção</td><td class="mono">https://organizai-dsant.vercel.app/**</td></tr>
+      <tr><td>Redirect local</td><td class="mono">http://localhost:3000/**</td></tr>
+      <tr><td>Redirect local alternativo</td><td class="mono">http://127.0.0.1:8765/**</td></tr>
+    </tbody>
+  </table>
+  <h2>Comandos de publicação</h2>
+  <pre><code>npx supabase db push
+
+npx supabase functions deploy chat --project-ref &lt;PROJECT_REF&gt;
+
+npx supabase secrets set GROQ_API_KEY=... GEMINI_API_KEY=... --project-ref &lt;PROJECT_REF&gt;
+
+npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,http://localhost:3000" --project-ref &lt;PROJECT_REF&gt;</code></pre>
+  <h2>Cadeia de modelos</h2>
+  <p>
+    A cadeia padrão tenta Groq, depois Gemini e por fim OpenRouter. Para personalizar:
+  </p>
+  <pre><code>npx supabase secrets set AI_CHAIN="groq:openai/gpt-oss-120b,gemini:gemini-3.8-flash" --project-ref &lt;PROJECT_REF&gt;</code></pre>
+  <p>
+    Para forçar um modelo Gemini específico sem trocar toda a cadeia, use
+    <span class="mono">GEMINI_MODEL</span>. O provedor DeepSeek é suportado no código por meio de
+    <span class="mono">DEEPSEEK_API_KEY</span>, mas não faz parte da cadeia padrão.
+  </p>
+  <div class="callout danger">
+    <strong>Nunca faça push por acidente.</strong> O limite definido para este projeto é commit
+    local. Faça push somente se o usuário pedir explicitamente na conversa atual.
+  </div>
+  <h2>Deploy do frontend</h2>
+  <p>
+    O site é estático e publicado pela Vercel a partir do repositório GitHub. A Vercel publica
+    <span class="mono">index.html</span>, <span class="mono">login.html</span>,
+    <span class="mono">assets/</span>, <span class="mono">ia/</span> e demais arquivos presentes.
+    <span class="mono">vercel.json</span> é a fonte da verdade para redirects, rewrites e headers.
+  </p>
+</section>
+
+<section class="section" id="m14">
+  <div class="chapter-no">14 · Diagnóstico</div>
+  <h1>Solução de problemas</h1>
+  <table>
+    <thead><tr><th>Sintoma</th><th>Causa provável</th><th>O que fazer</th></tr></thead>
+    <tbody>
+      <tr><td>A tela de login aparece</td><td>Flag de auth ativada ou sessão ausente</td><td>Entre com Google ou volte a flag para false se quiser modo visitante</td></tr>
+      <tr><td>“provider is not enabled”</td><td>Google não está habilitado no Supabase</td><td>Ative o provider e informe Client ID e Secret</td></tr>
+      <tr><td>“redirect_uri_mismatch”</td><td>Callback cadastrado diferente do Supabase</td><td>Confira a callback URI no Google Cloud</td></tr>
+      <tr><td>Sessão expirada ou 401</td><td>Token inválido</td><td>Entre novamente com Google</td></tr>
+      <tr><td>IA indisponível no modo visitante</td><td>Função chat desatualizada ou indisponível</td><td>Publique a função mais recente e confira secrets</td></tr>
+      <tr><td>Erro 429</td><td>Limite de uso por IP ou usuário</td><td>Aguarde a janela de uma hora ou ajuste <span class="mono">CHAT_RATE_LIMIT_MAX</span></td></tr>
+      <tr><td>Erro 502</td><td>Falha dos provedores ou chaves ausentes</td><td>Revise secrets e cotas; tente novamente</td></tr>
+      <tr><td>Resposta truncada</td><td>Limite de segmentos, tokens ou tempo</td><td>Peça para continuar ou divida a pergunta</td></tr>
+      <tr><td>Tarefas ou conversas sumiram</td><td>Dados locais por navegador/origem</td><td>Use o mesmo navegador e endereço; ative auth para sincronizar</td></tr>
+      <tr><td> card de plano não aparece</td><td>Bloco inválido ou pedido sem plano</td><td>Peça explicitamente um plano, cronograma ou roteiro</td></tr>
+      <tr><td>Quiz sem correção</td><td>Nenhuma alternativa marcada</td><td>Marque ao menos uma alternativa e envie</td></tr>
+      <tr><td>Perfil não encontrado</td><td>Trigger de perfil não aplicado</td><td>Verifique <span class="mono">on_auth_user_created</span> e a migration 0002</td></tr>
+    </tbody>
+  </table>
+  <div class="callout indigo">
+    <strong>Ordem de investigação.</strong> Verifique primeiro o modo (visitante ou autenticado),
+    depois a origem local, em seguida a disponibilidade da função chat e por fim as chaves e
+    cotas dos provedores.
+  </div>
+</section>
+
+<section class="section" id="m15">
+  <div class="chapter-no">15 · FAQ</div>
+  <h1>Perguntas frequentes</h1>
+  <h3>Preciso criar conta para usar?</h3>
+  <p>Não. No modo padrão, a aplicação abre como visitante. A conta só é necessária se a flag de autenticação for ativada.</p>
+  <h3>Minhas conversas aparecem no celular?</h3>
+  <p>Somente se você usar o mesmo navegador e a mesma origem no modo visitante. Para sincronizar entre dispositivos, é necessário ativar o modo autenticado.</p>
+  <h3>Posso usar Markdown nas respostas?</h3>
+  <p>A IA usa Markdown. Você pode escrever em texto simples; tabelas e listas são renderizadas com segurança.</p>
+  <h3>Por que a IA não usa LaTeX?</h3>
+  <p>A regra do sistema prioriza legibilidade em navegador, leitores de tela e dispositivos móveis. Use √, ², ³, ·, ÷, ≈ e frações como a/b.</p>
+  <h3>Como passo um plano para o OrganizAI?</h3>
+  <p>Peça um plano, marque os tópicos no card e clique em Adicionar tarefas. Depois clique em Ver tarefas.</p>
+  <h3>O quiz mostra o gabarito antes de eu responder?</h3>
+  <p>Não. O gabarito fica no bloco estruturado processado pelo frontend. A correção aparece depois do envio.</p>
+  <h3>Posso editar uma resposta da IA?</h3>
+  <p>Não diretamente. Você pode copiar, regenerar ou editar sua própria mensagem e reenviar, o que gera uma nova resposta.</p>
+  <h3>Como troco a cor do tema?</h3>
+  <p>Clique no círculo colorido, ao lado do botão de tema, e escolha uma cor pronta ou livre. A mudança vale para os dois módulos.</p>
+  <h3>Quais modelos são usados?</h3>
+  <p>A cadeia padrão começa com Groq, segue com Gemini e termina com OpenRouter. O administrador pode alterar a cadeia por secrets.</p>
+  <h3>Posso fazer push do repositório?</h3>
+  <p>Somente se o usuário pedir explicitamente. A regra atual do projeto limita operações Git a commit local.</p>
+</section>
+
+<section class="section" id="m16">
+  <div class="chapter-no">16 · Boas práticas</div>
+  <h1>Privacidade e bons hábitos</h1>
+  <ul>
+    <li>Não compartilhe links de conversas que contenham informações sensíveis.</li>
+    <li>Não cole credenciais, tokens ou dados pessoais no chat.</li>
+    <li>No modo visitante, lembre que o histórico fica no navegador usado.</li>
+    <li>Se usar computador compartilhado, encerre a sessão e limpe os dados ao final.</li>
+    <li>Antes de limpar dados do site, exporte manualmente o que for importante.</li>
+    <li>Em ambiente administrativo, rotacione qualquer chave que tenha sido exposta.</li>
+  </ul>
+  <h2>Checklist rápido para o dia a dia</h2>
+  <ul class="checklist">
+    <li>Abrir o EstudAI e verificar se está no modo esperado.</li>
+    <li>Escrever perguntas específicas com o nível de ensino desejado.</li>
+    <li>Revisar criticamente respostas de matérias técnicas.</li>
+    <li>Usar quiz para verificar compreensão.</li>
+    <li>Transformar pontos fracos em tarefas priorizadas.</li>
+    <li>Concluir tarefas no OrganizAI ao longo da semana.</li>
+  </ul>
+  <div class="callout ok">
+    <strong>Objetivo do sistema.</strong> O EstudAI ajuda a entender e praticar; o OrganizAI ajuda
+    a executar. Usados juntos, eles fecham o ciclo estudo → avaliação → plano → ação.
+  </div>
+  <div class="footer-note">
+    Manual atualizado em 16/12/2026 para o novo visual.
+  </div>
+</section>
+
+</body>
+</html>

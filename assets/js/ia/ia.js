@@ -16,8 +16,10 @@ const el = {
   loginAccentSlot: document.getElementById("loginAccentSlot"),
   sidebar: document.getElementById("sidebar"),
   sidebarToggle: document.getElementById("sidebarToggle"),
-  sidebarClose: document.getElementById("sidebarClose"),
-  sidebarBackdrop: document.getElementById("sidebarBackdrop"),
+  navEstudar: document.getElementById("navEstudar"),
+  headerThemeSlot: document.getElementById("headerThemeSlot"),
+  newConversationTop: document.getElementById("newConversationTop"),
+  editTitleBtn: document.getElementById("editTitleBtn"),
   conversationsList: document.getElementById("conversationsList"),
   newConversationBtn: document.getElementById("newConversationBtn"),
   conversationSearch: document.getElementById("conversationSearch"),
@@ -46,6 +48,9 @@ const state = {
   filtroConversa: "",
   fixadas: new Set(),
 };
+
+// Mesmo ponto em que app.css troca a barra lateral pela barra inferior.
+const TELA_COMPACTA = "(max-width: 820px), (max-height: 520px) and (orientation: landscape)";
 
 const CHAVE_CONVERSAS_VISITANTE = "organizaai.estudai.visitante.v1";
 const CHAVE_FIXADAS_VISITANTE = "organizaai.estudai.fixadas.v1";
@@ -721,7 +726,7 @@ function montarCardPlano(plano, estado) {
 
     if (estado.resultado.tipo === "ok") {
       const link = document.createElement("a");
-      link.href = "../index.html";
+      link.href = "/organizai#lista=padrao";
       link.textContent = "Ver tarefas";
       resultado.appendChild(link);
     }
@@ -760,7 +765,7 @@ function montarCardPlano(plano, estado) {
       const quantidade = await adicionarTarefasDoPlano(itens);
       estado.resultado = {
         tipo: "ok",
-        texto: `${quantidade} ${quantidade > 1 ? "tarefas adicionadas" : "tarefa adicionada"} à sua lista.`,
+        texto: `${quantidade} ${quantidade > 1 ? "tarefas adicionadas" : "tarefa adicionada"} em Minhas tarefas.`,
       };
     } catch (erro) {
       console.error("Não foi possível adicionar as tarefas do plano.", erro);
@@ -1083,14 +1088,10 @@ function setSending(sending) {
   el.sendBtn.title = sending ? "Parar geração" : "Enviar mensagem";
 
   el.sendBtn.replaceChildren();
-  const icon = criarIcone(sending ? "square" : "send");
+  const icon = criarIcone(sending ? "square" : "arrow-up");
   if (icon) {
     el.sendBtn.appendChild(icon);
   }
-  const label = document.createElement("span");
-  label.className = "btn-send-label";
-  label.textContent = sending ? "Parar" : "Enviar";
-  el.sendBtn.appendChild(label);
 
   el.messages.setAttribute("aria-busy", sending ? "true" : "false");
   atualizarBotaoEnviar();
@@ -1127,7 +1128,7 @@ async function applyGuestState() {
   el.chatApp.hidden = false;
   el.userAvatar.textContent = "VI";
   el.userName.textContent = "Visitante";
-  el.userEmail.textContent = "Dados salvos neste navegador";
+  el.userEmail.textContent = "Salvo neste navegador";
   el.logoutBtn.hidden = true;
   await loadConversations();
 
@@ -1355,7 +1356,10 @@ function abrirMenuConversa(row, button, menu, item, conversation) {
 
   const lista = el.conversationsList.getBoundingClientRect();
   const retangulo = row.getBoundingClientRect();
-  menu.classList.toggle("is-upward", retangulo.bottom + menu.offsetHeight + 8 > lista.bottom);
+  const faltaAbaixo = retangulo.bottom + menu.offsetHeight + 8 > lista.bottom;
+  const cabeAcima = retangulo.top - menu.offsetHeight >= lista.top;
+  menu.classList.toggle("is-upward", faltaAbaixo && cabeAcima);
+  menu.scrollIntoView({ block: "nearest" });
 
   const destino = menu.querySelector(".conversation-menu-item, .conversation-menu-btn");
   if (destino) {
@@ -1421,7 +1425,7 @@ function mostrarConfirmacaoExclusao(menu, conversation) {
   excluir.focus();
 }
 
-function iniciarEdicaoTitulo(alvo, conversation) {
+function iniciarEdicaoTitulo(alvo, conversation, aoTerminar = null) {
   const input = document.createElement("input");
   input.type = "text";
   input.className = "conversation-edit-input";
@@ -1436,6 +1440,7 @@ function iniciarEdicaoTitulo(alvo, conversation) {
       return;
     }
     finalizado = true;
+    aoTerminar?.(input);
 
     if (salvar) {
       const novo = input.value.trim();
@@ -1491,6 +1496,7 @@ function grupoDaConversa(conversation) {
 
 function renderConversations() {
   fecharMenuConversa();
+  el.editTitleBtn.hidden = !state.currentId;
   el.conversationsList.replaceChildren();
 
   const termo = normalizarBusca(state.filtroConversa);
@@ -1550,7 +1556,7 @@ function renderConversations() {
     item.className = "conversation-item" + (active ? " is-active" : "");
     item.setAttribute("aria-current", active ? "true" : "false");
 
-    const icon = criarIcone("message-square");
+    const icon = state.fixadas.has(conversation.id) ? criarIcone("pin") : null;
     if (icon) {
       item.appendChild(icon);
     }
@@ -1564,8 +1570,8 @@ function renderConversations() {
       const wasOpen = el.sidebar.classList.contains("is-open");
       selectConversation(conversation.id);
       if (wasOpen) {
-        closeSidebar();
-        el.messageInput.focus();
+        closeSidebar(telaDeToque());
+        focarCampoMensagem();
       }
     });
 
@@ -1715,6 +1721,10 @@ async function selectConversation(id) {
   renderMessages(data ?? []);
 }
 
+function semTitulo(conversationId) {
+  return state.conversations.find((c) => c.id === conversationId)?.title === "Nova conversa";
+}
+
 async function aplicarTitulo(conversationId, title) {
   const conversation = state.conversations.find((c) => c.id === conversationId);
   if (!conversation || !title.trim()) {
@@ -1722,7 +1732,11 @@ async function aplicarTitulo(conversationId, title) {
   }
 
   conversation.title = title.trim();
-  el.chatTitle.textContent = conversation.title;
+
+  if (state.currentId === conversationId) {
+    el.chatTitle.textContent = conversation.title;
+  }
+
   anunciar("Título da conversa atualizado.");
 
   if (!AUTH_ENABLED) {
@@ -2155,7 +2169,7 @@ function appendError(text, onRetry) {
   return row;
 }
 
-async function runAssistantReply(conversationId, text, isRetry = false, needsTitle = false) {
+async function runAssistantReply(conversationId, text, isRetry = false) {
   let typingRow = appendTyping();
   let assistantBubble = null;
   let accumulated = "";
@@ -2248,9 +2262,12 @@ async function runAssistantReply(conversationId, text, isRetry = false, needsTit
         truncationReason = reason;
       },
       onTitle: (titulo) => {
-        aplicarTitulo(conversationId, titulo);
+        // Um título escrito pelo aluno durante a resposta tem preferência.
+        if (semTitulo(conversationId)) {
+          aplicarTitulo(conversationId, titulo);
+        }
       },
-    }, isRetry, needsTitle);
+    }, isRetry);
 
     finalizeSegment();
     removeTyping();
@@ -2358,13 +2375,6 @@ async function enviarMensagem(texto, { recarregar = true } = {}) {
     }
   }
 
-  const conversaAtual = state.conversations.find((item) => item.id === conversationId);
-  const precisaTitulo = Boolean(
-    conversaAtual
-    && conversaAtual.title === "Nova conversa"
-    && !(conversaAtual.messages ?? []).some((mensagem) => mensagem.role === "assistant"),
-  );
-
   let indiceUsuario = null;
 
   if (!AUTH_ENABLED) {
@@ -2378,13 +2388,13 @@ async function enviarMensagem(texto, { recarregar = true } = {}) {
   appendMessage("user", text, AUTH_ENABLED ? null : indiceUsuario);
 
   try {
-    await runAssistantReply(conversationId, text, false, precisaTitulo);
+    await runAssistantReply(conversationId, text);
   } finally {
     state.abortController = null;
     setSending(false);
 
     if (recarregar) {
-      el.messageInput.focus();
+      focarCampoMensagem();
       await loadConversations();
       if (AUTH_ENABLED && state.currentId === conversationId) {
         await selectConversation(conversationId);
@@ -2431,13 +2441,13 @@ function limitarHistorico(historico, orcamento) {
   return recentes;
 }
 
-async function streamReply(conversationId, content, handlers = {}, isRetry = false, needsTitle = false) {
+async function streamReply(conversationId, content, handlers = {}, isRetry = false) {
   const { onDelta, onSegmentStart, onSegmentEnd, onTruncated, onTitle } = handlers;
   const headers = {
     "Content-Type": "application/json",
     apikey: SUPABASE_ANON_KEY,
   };
-  const body = { conversationId, content, retry: isRetry, needsTitle };
+  const body = { conversationId, content, retry: isRetry, needsTitle: semTitulo(conversationId) };
 
   if (AUTH_ENABLED) {
     headers.Authorization = `Bearer ${state.session.access_token}`;
@@ -2566,9 +2576,25 @@ async function streamReply(conversationId, content, handlers = {}, isRetry = fal
 
 /* ---------------- Sidebar mobile ---------------- */
 
+function telaDeToque() {
+  return window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+}
+
+// Em telas de toque, focar o campo abriria o teclado sem o usuário pedir.
+function focarCampoMensagem() {
+  if (!telaDeToque()) {
+    el.messageInput.focus();
+  }
+}
+
+// Com as conversas abertas, o conteúdo de trás sai da navegação por teclado e leitor de tela.
+function definirFundoInerte(inerte) {
+  document.querySelector(".chat-main").inert = inerte;
+}
+
 function openSidebar() {
   el.sidebar.classList.add("is-open");
-  el.sidebarBackdrop.hidden = false;
+  definirFundoInerte(true);
   el.sidebarToggle.setAttribute("aria-expanded", "true");
   const firstItem = el.conversationsList.querySelector("button")
     || el.sidebar.querySelector(".btn-new");
@@ -2580,7 +2606,7 @@ function openSidebar() {
 function closeSidebar(returnFocus = false) {
   fecharMenuConversa();
   el.sidebar.classList.remove("is-open");
-  el.sidebarBackdrop.hidden = true;
+  definirFundoInerte(false);
   el.sidebarToggle.setAttribute("aria-expanded", "false");
   if (returnFocus) {
     el.sidebarToggle.focus();
@@ -2597,8 +2623,9 @@ function bindEvents() {
   }
 
   if (window.OrganizaTema) {
-    window.OrganizaTema.montarBotao(el.loginThemeSlot, "login-theme-toggle");
-    window.OrganizaTema.montarBotao(el.themeSlot, "sidebar-theme-toggle");
+    window.OrganizaTema.montarBotao(el.loginThemeSlot);
+    window.OrganizaTema.montarBotao(el.themeSlot);
+    window.OrganizaTema.montarBotao(el.headerThemeSlot);
 
     if (typeof window.OrganizaTema.montarCor === "function") {
       window.OrganizaTema.montarCor(el.loginAccentSlot);
@@ -2608,10 +2635,25 @@ function bindEvents() {
 
   el.googleBtn.addEventListener("click", signInWithGoogle);
   el.logoutBtn.addEventListener("click", () => supabase.auth.signOut());
-  el.newConversationBtn.addEventListener("click", async () => {
+
+  const abrirNovaConversa = async () => {
     await createConversation();
     closeSidebar();
     el.messageInput.focus();
+  };
+  el.newConversationBtn.addEventListener("click", abrirNovaConversa);
+  el.newConversationTop.addEventListener("click", abrirNovaConversa);
+
+  el.editTitleBtn.addEventListener("click", () => {
+    const conversation = state.conversations.find((item) => item.id === state.currentId);
+    if (!conversation) {
+      return;
+    }
+    el.editTitleBtn.hidden = true;
+    iniciarEdicaoTitulo(el.chatTitle, conversation, (input) => {
+      input.replaceWith(el.chatTitle);
+      el.editTitleBtn.hidden = false;
+    });
   });
 
   el.conversationSearch?.addEventListener("input", () => {
@@ -2637,7 +2679,12 @@ function bindEvents() {
     atualizarBotaoEnviar();
   });
   el.messageInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) {
+      return;
+    }
+
+    // No teclado virtual não há Shift+Enter: Enter quebra linha e o botão envia.
+    if (!telaDeToque() || event.ctrlKey || event.metaKey) {
       event.preventDefault();
       el.composer.requestSubmit();
     }
@@ -2652,9 +2699,23 @@ function bindEvents() {
     });
   });
 
-  el.sidebarToggle.addEventListener("click", openSidebar);
-  el.sidebarClose?.addEventListener("click", () => closeSidebar(true));
-  el.sidebarBackdrop.addEventListener("click", () => closeSidebar(true));
+  el.sidebarToggle.addEventListener("click", () => {
+    if (el.sidebar.classList.contains("is-open")) {
+      closeSidebar();
+    } else {
+      openSidebar();
+    }
+  });
+  el.navEstudar.addEventListener("click", (event) => {
+    event.preventDefault();
+    closeSidebar();
+  });
+  window.matchMedia(TELA_COMPACTA)
+    .addEventListener("change", (event) => {
+      if (!event.matches && el.sidebar.classList.contains("is-open")) {
+        closeSidebar();
+      }
+    });
 
   el.conversationsList.addEventListener("keydown", (event) => {
     const teclas = ["ArrowDown", "ArrowUp", "Home", "End"];

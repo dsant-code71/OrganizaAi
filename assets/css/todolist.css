@@ -1,541 +1,399 @@
-body {
+/* OrganizAI: lista de tarefas */
+
+.todo-main {
     display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 90px 16px calc(24px + env(safe-area-inset-bottom));
-}
-
-body > .brand-bar {
-    position: fixed;
-    top: max(20px, env(safe-area-inset-top));
-    left: max(0px, env(safe-area-inset-left));
-    z-index: 30;
-}
-
-.todo-container {
-    width: 100%;
-    max-width: 520px;
-    margin: auto;
-    padding: 28px;
-    background: var(--surface);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
-}
-
-@media (max-width: 900px) {
-    .todo-container {
-        margin: 0 auto;
-    }
-}
-
-.modal-mark {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 22px;
-}
-
-.modal-mark .avatar-ring {
-    width: 64px;
-    height: 64px;
-}
-
-.modal-mark .avatar-ring > span {
-    font-size: 18px;
-}
-
-.input-group {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 14px;
-}
-
-input[type="text"] {
     flex: 1;
+    flex-direction: column;
     min-width: 0;
-    padding: 12px 16px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    color: var(--text);
-    font-size: 14px;
-    outline: none;
-    transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    min-height: 0;
 }
 
-input[type="text"]::placeholder {
-    color: var(--text-muted);
-}
+/* Nome da lista aberta */
 
-input[type="text"]:focus {
-    background: var(--surface);
-    border-color: transparent;
-    box-shadow: var(--focus-ring);
-}
-
-button {
-    border: none;
-    transition: transform 0.15s ease, box-shadow var(--transition), background var(--transition),
-        color var(--transition), opacity var(--transition);
-}
-
-button:active {
-    transform: scale(0.97);
-}
-
-#addBtn {
-    display: inline-flex;
+.todo-topo {
+    display: flex;
+    flex: none;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    width: auto;
-    padding: 0 20px;
-    background: var(--gradient-strong);
-    border-radius: var(--radius-pill);
-    color: var(--accent-contrast);
-    font-size: 14px;
-    font-weight: 600;
+    gap: 2px;
+    min-height: 60px;
+    padding: 8px 24px;
+}
+
+.todo-topo p {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-#addBtn .lucide {
-    width: 16px;
-    height: 16px;
-}
-
-#addBtn:not(:disabled):hover {
-    filter: brightness(1.06);
-    box-shadow: var(--shadow-accent);
-}
-
-#addBtn:disabled {
-    background: var(--surface-2);
-    color: var(--text-muted);
-    box-shadow: none;
-}
-
-#count {
-    margin: 0 4px 6px;
-    color: var(--text-muted);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-}
-
-#statusTarefas {
-    min-height: 16px;
-    margin: 0;
-}
-
-#divFiltros {
-    display: flex;
-    gap: 8px;
-    padding: 0 2px 10px;
-    margin-bottom: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-#divFiltros::-webkit-scrollbar {
+.todo-topo .so-celular {
     display: none;
 }
 
-#divFiltros button {
-    flex: 0 0 auto;
-    width: auto;
-    padding: 8px 16px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
+#listasTarefas {
+    margin-top: 0;
 }
 
-#divFiltros button:hover {
-    background: var(--surface-2);
+.lista-quantidade {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
 }
 
-#divFiltros button.active {
-    background: var(--gradient-strong);
-    border-color: transparent;
-    color: var(--accent-contrast);
+/* Alinha a quantidade da lista fixa, que não tem menu */
+.conversation-item:only-child {
+    padding-right: 52px;
 }
 
-ul {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 0;
-    margin: 0;
-    list-style: none;
+@media (hover: none), (pointer: coarse) {
+    .conversation-item:only-child {
+        padding-right: 56px;
+    }
 }
 
-#listaTarefas {
-    max-height: min(56vh, 480px);
+.todo-container {
+    flex: 1;
+    min-width: 0;
     overflow-y: auto;
-    overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
 }
 
-#listaTarefas::-webkit-scrollbar {
-    width: 8px;
-}
-
-#listaTarefas::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-#listaTarefas::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: 999px;
-}
-
-#listaTarefas::-webkit-scrollbar-thumb:hover {
-    background: var(--text-muted);
-}
-
-#listaTarefas:empty::after {
-    content: "Nenhuma tarefa por aqui ainda. Adicione a primeira!";
-    display: block;
-    padding: 36px 16px;
-    color: var(--text-muted);
-    font-size: 14px;
-    text-align: center;
-}
-
-li.task-item {
-    --priority: var(--border);
+.todo-coluna {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 768px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 28px 24px 24px;
+}
+
+/* Resumo */
+
+.todo-resumo h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+    text-wrap: balance;
+}
+
+.todo-progresso {
+    display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 14px 16px;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.todo-trilho {
+    flex: 1;
+    height: 12px;
+    overflow: hidden;
     background: var(--surface-2);
-    border: 1px solid var(--border-soft);
-    border-left: 3px solid var(--priority);
-    border-radius: var(--radius-md);
-    transition: opacity 0.35s ease, transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease,
-        background 0.25s ease;
+    border-radius: 4px;
 }
 
-li.task-item:hover {
-    box-shadow: var(--shadow-hover);
-    transform: translateY(-1px);
+.todo-trilho > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--marca);
+    transform: scaleX(var(--feito, 0));
+    transform-origin: left;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-li.task-item.reordering {
-    position: relative;
-    z-index: 10;
-    box-shadow: var(--shadow-hover);
-}
-
-li.task-item[data-prioridade="alta"] {
-    --priority: var(--priority-alta);
-}
-
-li.task-item[data-prioridade="média"] {
-    --priority: var(--priority-media);
-}
-
-li.task-item[data-prioridade="baixa"] {
-    --priority: var(--priority-baixa);
-}
-
-li.task-item[data-prioridade="nenhuma"] {
-    --priority: var(--border);
-}
-
-.task-text {
-    flex: 1 1 100%;
-    color: var(--text);
-    font-size: 15px;
-    line-height: 1.45;
-    word-break: break-word;
-}
-
-li.task-item[data-prioridade="alta"] .task-text {
-    color: var(--priority-alta);
-}
-
-li.task-item[data-prioridade="média"] .task-text {
-    color: var(--priority-media);
-}
-
-li.task-item[data-prioridade="baixa"] .task-text {
-    color: var(--priority-baixa);
-}
-
-li.task-item.completed {
-    background: var(--success-soft);
-}
-
-li.task-item.completed .task-text {
+#count {
     color: var(--text-muted);
-    text-decoration: line-through;
-    text-decoration-thickness: 1.5px;
+    font-size: 0.9375rem;
 }
 
-select.priority-select {
-    width: auto;
-    margin-right: auto;
-    padding: 6px 26px 6px 10px;
-    background-color: var(--surface);
-    background-image:
-        linear-gradient(45deg, transparent 50%, currentColor 50%),
-        linear-gradient(135deg, currentColor 50%, transparent 50%);
-    background-repeat: no-repeat;
-    background-position:
-        calc(100% - 0.8125rem) calc(50% - 0.1875rem),
-        calc(100% - 0.5rem) calc(50% - 0.1875rem);
-    background-size: 0.3125rem 0.3125rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    color: var(--text-muted);
-    font-size: 12px;
-    font-weight: 600;
-    outline: none;
-    cursor: pointer;
-    appearance: none;
-    -webkit-appearance: none;
-    transition: border-color var(--transition), color var(--transition);
+.is-vazia .todo-progresso,
+.is-vazia .todo-barra {
+    display: none;
 }
 
-select.priority-select:hover {
-    border-color: var(--text-muted);
+/* Adicionar */
+
+#statusTarefas {
+    min-height: 0;
+    margin: 0;
 }
 
-li.task-item[data-prioridade="alta"] .priority-select {
-    color: var(--priority-alta);
+#statusTarefas:not(:empty) {
+    margin-top: 8px;
 }
 
-li.task-item[data-prioridade="média"] .priority-select {
-    color: var(--priority-media);
+/* O resultado já aparece na lista; a confirmação fica só para leitores de tela. */
+#statusTarefas.success {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
 }
 
-li.task-item[data-prioridade="baixa"] .priority-select {
-    color: var(--priority-baixa);
-}
+/* Filtros e limpeza */
 
-.remove-btn,
-.complete-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    width: auto;
-    padding: 7px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.remove-btn {
-    color: var(--danger);
-}
-
-.remove-btn .lucide {
-    width: 14px;
-    height: 14px;
-}
-
-.remove-btn:hover {
-    background: var(--danger-soft);
-    border-color: transparent;
-}
-
-.complete-btn {
-    flex: 0 0 auto;
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border-radius: 50%;
-    color: var(--text);
-}
-
-.complete-btn::before {
-    content: "";
-    width: 15px;
-    height: 15px;
-    border: 2px solid var(--text-muted);
-    border-radius: 50%;
-    transition: border-color var(--transition), background var(--transition);
-}
-
-.complete-btn:hover {
-    background: var(--surface);
-    box-shadow: var(--shadow);
-}
-
-li.task-item.completed .complete-btn {
-    background: var(--success);
-    border-color: transparent;
-    color: #ffffff;
-}
-
-li.task-item.completed .complete-btn::before {
-    border-color: transparent;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' stroke='%23ffffff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 14px;
-}
-
-li.task-item.completed .remove-btn {
-    color: var(--success-text);
-}
-
-li.task-item.completed .remove-btn:hover {
-    background: var(--success-soft);
-}
-
-#divLimpar {
+.todo-barra {
     display: flex;
-    margin-top: 16px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#divFiltros {
+    display: flex;
+    gap: 4px;
+    margin-left: -2px;
+}
+
+#divFiltros button {
+    height: 44px;
+    padding: 0 14px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background var(--transition), color var(--transition);
+}
+
+#divFiltros button:hover {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+#divFiltros button.active {
+    background: var(--text);
+    color: var(--bg);
 }
 
 #btnLimpar {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    padding: 11px;
+    gap: 6px;
+    height: 44px;
+    padding: 0 10px;
     background: transparent;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    color: var(--danger);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-#btnLimpar .lucide {
-    width: 15px;
-    height: 15px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
 #btnLimpar:hover {
     background: var(--danger-soft);
+    color: var(--danger);
 }
 
-@media (max-width: 480px) {
-    body {
-        padding: 74px 12px calc(20px + env(safe-area-inset-bottom));
-    }
-
-    #listaTarefas {
-        max-height: min(46vh, 420px);
-    }
-
-    body > .brand-bar {
-        top: max(12px, env(safe-area-inset-top));
-        left: max(0px, env(safe-area-inset-left));
-    }
-
-    .todo-container {
-        padding: 20px;
-        border-radius: 20px;
-    }
-
-    .modal-mark {
-        margin-bottom: 14px;
-    }
-
-    .modal-mark .avatar-ring {
-        width: 56px;
-        height: 56px;
-    }
-
-    li.task-item {
-        gap: 8px;
-        padding: 12px 14px;
-    }
-
-    select.priority-select {
-        min-height: 40px;
-        padding: 6px 1.5rem 6px 0.5rem;
-        font-size: 1rem;
-    }
-
-    .remove-btn,
-    .complete-btn {
-        min-height: 40px;
-    }
-
-    .remove-btn {
-        padding: 8px 10px;
-        font-size: 11px;
-    }
-
-    .complete-btn {
-        width: 40px;
-        height: 40px;
-    }
-
-    #divFiltros button {
-        min-height: 36px;
-        padding: 7px 12px;
-        font-size: 12px;
-    }
-
-    #addBtn {
-        padding: 0 16px;
-    }
-
-    input[type="text"],
-    #addBtn,
-    #btnLimpar {
-        min-height: 44px;
-        font-size: 1rem;
-    }
-
-    li.task-item:focus-within {
-        border-color: var(--accent);
-    }
+#btnLimpar .lucide {
+    width: 18px;
+    height: 18px;
 }
 
-@media (max-width: 340px) {
-    #addBtn .btn-label {
-        display: none;
-    }
+/* Lista */
 
-    #addBtn {
-        width: 44px;
-        padding: 0;
-    }
-
-    .remove-btn .btn-label {
-        display: none;
-    }
-
-    .remove-btn {
-        width: 40px;
-        padding: 0;
-    }
+#listaTarefas {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-/* Avisos com ação (desfazer) */
+#listaTarefas[data-vazio]::after {
+    padding: 20px 0;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    content: attr(data-vazio);
+}
+
+.task-item {
+    --prioridade: var(--text-muted);
+    --apagada: color-mix(in srgb, var(--prioridade) 30%, transparent);
+    --barra-1: var(--apagada);
+    --barra-2: var(--apagada);
+    --barra-3: var(--apagada);
+    display: grid;
+    grid-template: "marcar texto remover" auto "marcar prioridade remover" auto / 44px 1fr 44px;
+    column-gap: 4px;
+    margin: 0 -10px;
+    padding: 8px 0 4px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    transition: opacity 0.3s ease;
+}
+
+.task-item.reordering {
+    position: relative;
+    z-index: 1;
+}
+
+.task-item[data-prioridade="alta"] {
+    --prioridade: var(--priority-alta);
+    --barra-1: var(--prioridade);
+    --barra-2: var(--prioridade);
+    --barra-3: var(--prioridade);
+}
+
+.task-item[data-prioridade="média"] {
+    --prioridade: var(--priority-media);
+    --barra-1: var(--prioridade);
+    --barra-2: var(--prioridade);
+}
+
+.task-item[data-prioridade="baixa"] {
+    --prioridade: var(--priority-baixa);
+    --barra-1: var(--prioridade);
+}
+
+.task-text {
+    grid-area: texto;
+    padding-top: 10px;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.task-item.completed .task-text {
+    color: var(--text-muted);
+    text-decoration: line-through;
+}
+
+/* Barrinhas da prioridade, desenhadas sobre o espaço à esquerda do seletor */
+.task-item::after {
+    grid-area: prioridade;
+    align-self: center;
+    width: 18px;
+    height: 16px;
+    background:
+        linear-gradient(var(--barra-1) 0 0) 0 100% / 4px 6px,
+        linear-gradient(var(--barra-2) 0 0) 7px 100% / 4px 11px,
+        linear-gradient(var(--barra-3) 0 0) 14px 100% / 4px 16px;
+    background-repeat: no-repeat;
+    content: "";
+    pointer-events: none;
+}
+
+.priority-select {
+    grid-area: prioridade;
+    justify-self: start;
+    max-width: 100%;
+    height: 44px;
+    padding: 0 10px 0 26px;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-xs);
+    color: var(--prioridade);
+    cursor: pointer;
+    field-sizing: content;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.priority-select:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.priority-select option {
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 500;
+}
+
+.complete-btn,
+.remove-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+}
+
+.complete-btn {
+    grid-area: marcar;
+}
+
+.complete-btn::before {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--text-muted);
+    border-radius: 8px;
+    content: "";
+    transition: background var(--transition), border-color var(--transition);
+}
+
+.complete-btn:hover::before {
+    border-color: var(--accent);
+}
+
+.task-item.completed .complete-btn {
+    position: relative;
+}
+
+.task-item.completed .complete-btn::before {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.task-item.completed .complete-btn::after {
+    position: absolute;
+    width: 14px;
+    height: 7px;
+    margin-top: -4px;
+    border: solid var(--accent-contrast);
+    border-width: 0 0 2.5px 2.5px;
+    content: "";
+    transform: rotate(-45deg);
+}
+
+.remove-btn {
+    grid-area: remover;
+    color: var(--text-muted);
+}
+
+.remove-btn:hover {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.remove-btn .lucide {
+    width: 20px;
+    height: 20px;
+}
+
+/* Aviso com "Desfazer" */
 
 .toast {
-    position: fixed;
-    right: 20px;
-    bottom: calc(20px + env(safe-area-inset-bottom));
-    z-index: 60;
     display: flex;
     align-items: center;
-    gap: 14px;
-    max-width: min(380px, calc(100vw - 32px));
-    padding: 12px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    gap: 8px;
+    padding: 4px 8px 4px 18px;
+    background: var(--text);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow);
-    color: var(--text);
-    font-size: 13px;
+    color: var(--bg);
 }
 
 .toast-mensagem {
@@ -543,17 +401,135 @@ li.task-item.completed .remove-btn:hover {
 }
 
 .toast-acao {
-    padding: 6px 12px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-pill);
-    color: var(--accent-text);
-    font: inherit;
-    font-size: 12px;
+    height: 44px;
+    padding: 0 12px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-xs);
+    color: inherit;
     font-weight: 700;
-    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
-.toast-acao:hover {
-    background: var(--surface-3);
+.toast-acao:focus-visible {
+    outline-color: currentColor;
+    outline-offset: -4px;
+}
+
+@media (min-width: 821px) and (min-height: 521px) {
+    .toast {
+        position: fixed;
+        bottom: 24px;
+        left: calc(50% + var(--sidebar-column) / 2);
+        z-index: 60;
+        min-width: 340px;
+        box-shadow: var(--shadow);
+        transform: translateX(-50%);
+    }
+}
+
+@media (hover: none), (pointer: coarse) {
+    .priority-select {
+        font-size: 1rem;
+    }
+}
+
+/* Celular e tablet: topo enxuto, campo e aviso fixos acima da navegação */
+
+@media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
+    .todo-topo {
+        justify-content: flex-start;
+        min-height: 0;
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+    }
+
+    .todo-topo p {
+        flex: 1;
+        font-size: 1.125rem;
+    }
+
+    .todo-topo .so-celular {
+        display: block;
+    }
+
+    .todo-coluna {
+        gap: 14px;
+        max-width: none;
+        padding: 14px max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+    }
+
+    .todo-barra {
+        display: contents;
+    }
+
+    #divLimpar {
+        order: 2;
+        align-self: center;
+    }
+
+    #listaTarefas {
+        order: 1;
+    }
+
+    .todo-adicionar {
+        position: sticky;
+        bottom: 0;
+        order: 3;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: auto -10px 0;
+        padding: 8px 2px 10px;
+        background: var(--bg);
+    }
+
+    #statusTarefas,
+    .toast {
+        order: -1;
+    }
+
+    #statusTarefas:not(:empty) {
+        margin: 0 12px;
+    }
+}
+
+@media (max-width: 360px) {
+    .todo-resumo h1 {
+        font-size: 2.125rem;
+    }
+
+    #divFiltros button {
+        padding: 0 12px;
+    }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .todo-topo {
+        padding-top: env(safe-area-inset-top);
+    }
+
+    .todo-coluna {
+        gap: 8px;
+        padding-top: 0;
+    }
+
+    .todo-resumo {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+    }
+
+    .todo-resumo h1 {
+        font-size: 1.5rem;
+    }
+
+    .todo-progresso {
+        flex: 1;
+        margin: 0;
+    }
+
+    .todo-adicionar {
+        padding: 4px 2px 6px;
+    }
 }
