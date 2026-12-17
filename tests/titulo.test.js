@@ -38,6 +38,9 @@ before(async () => {
   globalThis.fetch = async (_, opcoes) => {
     pedidosIA.push(JSON.parse(opcoes.body));
     const texto = respostasIA.shift();
+    if (texto instanceof ReadableStream) {
+      return new Response(texto);
+    }
     return typeof texto === 'number'
       ? new Response('falha', { status: texto })
       : new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: texto }, finish_reason: 'stop' }] })}\n\n`);
@@ -102,6 +105,31 @@ test('visitante recebe título, e a resposta usa a instrução de estudos', asyn
   assert.ok(pedidosIA[1].messages[1].content.includes(ENEM));
 });
 
+test('título chega antes de a resposta terminar', async () => {
+  let resposta;
+  const dado = (texto) => new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: texto } }] })}\n\n`);
+  respostasIA = [new ReadableStream({ start: (controle) => { resposta = controle; } }), 'Cronograma ENEM 2027'];
+
+  const { body } = await responder(new Request('http://funcao.test', {
+    method: 'POST',
+    headers: { Origin: ORIGEM },
+    body: JSON.stringify({ guest: true, needsTitle: true, history: [], content: ENEM }),
+  }));
+  const leitor = body.getReader();
+  let texto = '';
+  while (!texto.includes('"title"')) {
+    texto += new TextDecoder().decode((await leitor.read()).value);
+  }
+  assert.ok(!texto.includes('segment_end'));
+
+  resposta.enqueue(dado('Aqui está o plano.'));
+  resposta.close();
+  for (let parte = await leitor.read(); !parte.done; parte = await leitor.read()) {
+    texto += new TextDecoder().decode(parte.value);
+  }
+  assert.ok(texto.includes('Aqui está o plano.') && texto.trimEnd().endsWith('[DONE]'));
+});
+
 test('título copiado é pedido de novo', async () => {
   respostasIA = ['Plano.', 'Preciso de um cronograma de estudos', 'Cronograma ENEM 2027'];
   assert.equal((await perguntar({ content: ENEM })).titulo, 'Cronograma ENEM 2027');
@@ -129,6 +157,20 @@ test('conversa sem título usa a primeira mensagem', async () => {
     history: [{ role: 'user', content: ENEM }, { role: 'assistant', content: 'Plano.' }],
   });
   assert.ok(pedidosIA[1].messages[1].content.includes(ENEM));
+});
+
+test('título que chega antes da resposta aparece no topo e na lista', async () => {
+  const t = await abrir('/ia/', {
+    respostas: [[{ title: 'Cronograma ENEM 2027' }, { segment_start: 0 }, { delta: 'Plano.' }, { segment_end: 0, continue: false }]],
+  });
+  const p = t.pagina;
+  await p.fill('#messageInput', ENEM);
+  await p.press('#messageInput', 'Enter');
+  await p.locator('.bubble', { hasText: 'Plano.' }).waitFor();
+  await p.locator('#chatTitle', { hasText: 'Cronograma ENEM 2027' }).waitFor();
+  assert.deepEqual(await p.locator('.conversation-title').allTextContents(), ['Cronograma ENEM 2027']);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
 });
 
 test('página pede título até receber um e depois para', async () => {

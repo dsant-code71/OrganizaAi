@@ -1004,6 +1004,32 @@ Deno.serve(async (req: Request): Promise<Response> => {
       let truncated = false;
       let truncationReason = "";
 
+      // Roda junto com a resposta, para o título aparecer logo após a primeira mensagem.
+      // Nunca rejeita: uma falha aqui não pode interromper a resposta.
+      const sendTitle = async (): Promise<void> => {
+        try {
+          const title = await generateTitle();
+
+          if (title && !isGuest && supabase) {
+            // Não troca um título que o aluno tenha escrito enquanto a resposta chegava.
+            const { error: titleError } = await supabase
+              .from("conversations")
+              .update({ title })
+              .eq("id", conversationId)
+              .eq("title", TITULO_PADRAO);
+
+            if (titleError) {
+              console.error("Erro ao salvar título:", titleError.message);
+            }
+          }
+
+          controller.enqueue(encoder.encode(sse(title ? { title } : { titleFail: "invalid" })));
+        } catch (error) {
+          console.error("Erro ao gerar título:", error);
+        }
+      };
+      const titleTask = shouldGenerateTitle ? sendTitle() : Promise.resolve();
+
       try {
         for (let segmentIndex = 0; segmentIndex < MAX_SEGMENTS; segmentIndex += 1) {
           const upstreamBody = currentUpstream.body;
@@ -1159,30 +1185,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           controller.enqueue(encoder.encode(sse({ truncated: true, reason: truncationReason })));
         }
 
-        if (shouldGenerateTitle && segmentsSaved > 0) {
-          try {
-            const title = await generateTitle();
-
-            if (title && !isGuest && supabase) {
-              // Não troca um título que o aluno tenha escrito enquanto a resposta chegava.
-              const { error: titleError } = await supabase
-                .from("conversations")
-                .update({ title })
-                .eq("id", conversationId)
-                .eq("title", TITULO_PADRAO);
-
-              if (titleError) {
-                console.error("Erro ao salvar título:", titleError.message);
-              }
-            }
-
-            controller.enqueue(encoder.encode(sse(title ? { title } : { titleFail: "invalid" })));
-          } catch (error) {
-            console.error("Erro ao gerar título:", error);
-            controller.enqueue(encoder.encode(sse({ titleFail: "exception" })));
-          }
-        }
-
+        await titleTask;
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
       } catch (error) {
         console.error("Erro no streaming:", error);
