@@ -31,6 +31,7 @@ import {
   ordenar,
   parseChain,
   type Provider,
+  resumoDoErro,
   semCota,
 } from "./provedores.ts";
 
@@ -650,10 +651,28 @@ async function* comPrimeiro(primeiro: string, resto: AsyncGenerator<string>): As
   }
 }
 
+// Diz nos logs por que um modelo foi pulado, sem chave nem conversa.
+function registrarPulo({ provider, model }: Candidate, reason: string, status: number | null, detail = ""): void {
+  const key = getProviderKey(provider);
+  console.warn(JSON.stringify({
+    event: "ai_skip",
+    provider,
+    model,
+    reason: status !== null && semCota(status) ? "sem-cota" : reason,
+    status,
+    detail: (key ? detail.replaceAll(key, "***") : detail).slice(0, 200),
+  }));
+}
+
 // Falha depois que a resposta começou: registra, põe o modelo no fim da fila e devolve o status.
 function registrarQueda(candidate: Candidate, error: unknown): number {
   const status = error instanceof ErroProvedor ? error.status : 500;
-  console.error(`${candidate.provider}:${candidate.model} parou de responder:`, String(error).slice(0, 300));
+  registrarPulo(
+    candidate,
+    "queda",
+    error instanceof ErroProvedor ? status : null,
+    error instanceof Error ? error.message : String(error),
+  );
   descansar(candidate, status);
   return status;
 }
@@ -933,6 +952,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       } catch (error) {
         clearTimeout(timer);
         lastDetail = `${candidate.provider}:${candidate.model} indisponível (${String(error)}).`;
+        registrarPulo(
+          candidate,
+          requestController.signal.aborted ? "demorou" : "sem-conexao",
+          null,
+          String(error),
+        );
         descansar(candidate, 500);
         continue;
       }
@@ -941,6 +966,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
       if (!attempt.ok || !attempt.body) {
         lastDetail = await attempt.text().catch(() => "");
+        registrarPulo(candidate, "erro", attempt.status, resumoDoErro(lastDetail));
         descansar(candidate, attempt.status, attempt.headers, lastDetail);
         quotaExceeded ||= semCota(attempt.status);
         continue;
@@ -958,6 +984,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         }
 
         lastDetail = `${candidate.provider}:${candidate.model} respondeu vazio.`;
+        registrarPulo(candidate, "vazio", null);
       } catch (error) {
         lastDetail = String(error);
         quotaExceeded ||= semCota(registrarQueda(candidate, error));

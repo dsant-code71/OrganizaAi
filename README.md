@@ -281,7 +281,7 @@ npx supabase secrets set GEMINI_MODEL=gemini-3.5-flash-lite --project-ref zuucmc
 npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,http://localhost:3000,http://127.0.0.1:8765" --project-ref zuucmcmaexwvxypsgfks
 ```
 
-- O limite padrão é 20 requisições por hora por IP (`CHAT_RATE_LIMIT_MAX` e
+- O limite padrão é 20 requisições por hora por IP; em produção, 60 (`CHAT_RATE_LIMIT_MAX` e
   `CHAT_RATE_LIMIT_WINDOW_SECONDS`). Aplique a migration antes de publicar a
   função:
 
