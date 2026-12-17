@@ -197,7 +197,7 @@ function telaGerando() {
   const nivel = NIVEIS.find(([valor]) => valor === pedido.nivel)[1];
   return `<div class="coluna gerando" role="status">
     <h1 tabindex="-1">Montando suas questões…</h1>
-    <p class="suave">${pedido.quantidade} questões sobre ${esc(pedido.assunto.trim())}, ${pedido.nivel === "enem" ? "no estilo ENEM" : `nível ${nivel.toLowerCase()}`}.</p>
+    <p class="suave">${pedido.quantidade} questões sobre ${esc(pedido.assunto.trim())}, ${pedido.nivel === "enem" ? "no estilo ENEM" : `nível ${nivel.toLowerCase()}`}. Cada questão é revisada antes de aparecer, e isso pode levar ${pedido.quantidade === "10" ? "cerca de um minuto" : "uns 20 segundos"}.</p>
     <div class="trilho" aria-hidden="true"><span></span></div>
     <button type="button" class="botao leve" data-cancelar>Cancelar</button>
   </div>`;
@@ -502,14 +502,16 @@ async function carregarAssuntosDoChat() {
 function explicarNoEstudAI(bloco, indice) {
   const questao = bloco.questoes[indice];
   const marcada = bloco.respostas[indice];
+  const citar = (i) => `${LETRAS[i]}) ${questao.alternativas[i]}`;
   const linhas = [
     "Explique passo a passo esta questão e por que as outras alternativas estão erradas.",
     "",
     questao.enunciado,
     ...questao.alternativas.map((texto, i) => `${LETRAS[i]}) ${texto}`),
     "",
-    `Gabarito: ${LETRAS[questao.correta]}.`,
-    marcada == null ? "Deixei em branco." : `Minha resposta: ${LETRAS[marcada]}.`,
+    `Resposta certa: ${citar(questao.correta)}`,
+    // Dito com todas as letras: só com o gabarito, a IA às vezes dá parabéns por um erro.
+    marcada == null ? "Deixei em branco." : marcada === questao.correta ? "Acertei." : `Errei: marquei ${citar(marcada)}`,
   ];
 
   try {

@@ -319,7 +319,7 @@ test('explicar abre uma conversa nova no EstudAI com a questão', async () => {
   await p.locator('.correcao[open]').getByRole('button', { name: 'Explicar no EstudAI' }).click();
   await p.locator('.bubble', { hasText: 'Veja a explicação.' }).waitFor();
   const { content } = t.pedidos[0];
-  assert.match(content, /Pergunta 2\?[\s\S]*C\) Três[\s\S]*Gabarito: A\.\nMinha resposta: C\./);
+  assert.match(content, /Pergunta 2\?[\s\S]*C\) Três[\s\S]*Resposta certa: A\) Um\nErrei: marquei C\) Três/);
   assert.equal((await t.ler(CHAVES.conversas)).length, 3);
   await p.reload();
   await p.locator('.bubble', { hasText: 'Veja a explicação.' }).waitFor();
