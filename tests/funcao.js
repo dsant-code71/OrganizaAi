@@ -11,7 +11,7 @@ const pasta = path.join(__dirname, '..', 'supabase', 'functions', 'chat');
 const importar = (arquivo) => import(pathToFileURL(path.join(pasta, arquivo)).href);
 const fetchReal = globalThis.fetch;
 
-// respostas: fila do que a IA devolve (texto, status de erro ou ReadableStream).
+// respostas: fila do que a IA devolve (texto, função que recebe o pedido, status de erro ou ReadableStream).
 const ia = { pedidos: [], respostas: [], responder: null, liberado: true };
 
 async function carregarFuncao() {
@@ -29,8 +29,10 @@ async function carregarFuncao() {
   const ambiente = { GROQ_API_KEY: 'x', SUPABASE_URL: 'http://banco.test', SUPABASE_ANON_KEY: 'x' };
   globalThis.Deno = { env: { get: (nome) => ambiente[nome] }, serve: (fn) => { ia.responder = fn; } };
   globalThis.fetch = async (_, opcoes) => {
-    ia.pedidos.push(JSON.parse(opcoes.body));
-    const texto = ia.respostas.shift();
+    const pedido = JSON.parse(opcoes.body);
+    ia.pedidos.push(pedido);
+    const proxima = ia.respostas.shift();
+    const texto = typeof proxima === 'function' ? proxima(pedido) : proxima;
     if (texto instanceof ReadableStream) {
       return new Response(texto);
     }

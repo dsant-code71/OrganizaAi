@@ -348,11 +348,15 @@ Em bancos existentes, `0003` aplica a limpeza.
   a função embaralha e calcula o índice, para o gabarito não depender da contagem
   da IA. São recusadas questões incompletas, repetidas, com LaTeX, com
   "todas as anteriores" ou com explicação que cite a letra. A função pede até
-  cinco por vez, com uma volta extra para repor as recusadas, e pode entregar
+  cinco por vez, com duas voltas extras para repor as recusadas, e pode entregar
   menos do que o pedido (a página avisa). Status: `422` para assunto que não
   rende questões, `429` para limite e `502` para falha dos provedores.
-- A conferência cobre o formato, não o conteúdo: a IA pode errar um gabarito. Por
-  isso há "Questão com problema", que tira a questão da nota.
+- Revisão do conteúdo: cada lote passa por uma segunda consulta, que confere o
+  enunciado e resolve as questões sem ver gabarito nem explicação. Só ficam as sem
+  defeito e com a mesma resposta. Se a revisão falhar, o lote é descartado. O log
+  `ai_questions` traz pedidas, entregues e recusadas na revisão.
+- A revisão reduz os erros, mas não os elimina. Por isso há "Questão com
+  problema", que tira a questão da nota.
 - A correção é local. Refazer as erradas cria uma tentativa só com elas.
 - Ligações: os três últimos títulos do chat viram sugestão de assunto; "Explicar
   no EstudAI" deixa a pergunta em `sessionStorage`
@@ -411,7 +415,7 @@ Ao reativar a autenticação, aplique também as migrations com
 - No modo visitante, a função `chat` aceita chamadas sem JWT, mas valida
   `Origin`, limita o corpo da requisição, aplica cota por IP e ignora `retry`.
   `needsTitle` acrescenta até dois pedidos curtos à IA na mesma requisição, e
-  `mode: "questoes"` faz até três. Risco residual: o endpoint continua anônimo.
+  `mode: "questoes"` faz até oito (quatro voltas de geração e revisão). Risco residual: o endpoint continua anônimo.
 - `ALLOWED_ORIGINS` define as origens aceitas; sem ele, valem produção e
   localhost. `CHAT_RATE_LIMIT_MAX` (20) e `CHAT_RATE_LIMIT_WINDOW_SECONDS`
   (3600) controlam a cota via `0004_chat_rate_limit.sql`.

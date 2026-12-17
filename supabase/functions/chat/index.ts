@@ -7,10 +7,13 @@ import {
   TITULO_PADRAO,
 } from "./titulo.ts";
 import {
+  aprovadas,
   INSTRUCAO_QUESTOES,
+  INSTRUCAO_REVISAO,
   lerPedido,
   lerQuestoes,
   pedidoDeQuestoes,
+  pedidoDeRevisao,
   type Questao,
   QUESTOES_POR_VEZ,
 } from "./questoes.ts";
@@ -56,7 +59,8 @@ type Usage = {
   thoughtTokens?: number;
   totalTokens?: number;
 };
-type PromptOptions = { system?: string; temperature?: number };
+// effort: força o nível de raciocínio, quando o padrão (baixo) não basta.
+type PromptOptions = { system?: string; temperature?: number; effort?: "medium" };
 type StreamState = { finishReason?: string };
 type Boundary = { index: number; fenceOpen: boolean };
 type OpenUpstreamResult =
@@ -422,7 +426,7 @@ function buildGeminiContents(messages: ChatMessage[]) {
 function buildGeminiRequest(
   messages: ChatMessage[],
   maxTokens = SEGMENT_MAX_OUTPUT_TOKENS,
-  { system = SYSTEM_INSTRUCTION, temperature = 0.7 }: PromptOptions = {},
+  { system = SYSTEM_INSTRUCTION, temperature = 0.7, effort }: PromptOptions = {},
 ): string {
   const generationConfig: Record<string, unknown> = {
     temperature,
@@ -430,7 +434,7 @@ function buildGeminiRequest(
   };
 
   if (GEMINI_THINKING_LEVEL !== "none" && GEMINI_THINKING_LEVEL !== "off") {
-    generationConfig.thinkingConfig = { thinkingLevel: GEMINI_THINKING_LEVEL.toUpperCase() };
+    generationConfig.thinkingConfig = { thinkingLevel: (effort ?? GEMINI_THINKING_LEVEL).toUpperCase() };
   }
 
   return JSON.stringify({
@@ -445,7 +449,7 @@ function buildOpenAIRequest(
   model: string,
   messages: ChatMessage[],
   maxTokens = SEGMENT_MAX_OUTPUT_TOKENS,
-  { system = SYSTEM_INSTRUCTION, temperature = 0.7 }: PromptOptions = {},
+  { system = SYSTEM_INSTRUCTION, temperature = 0.7, effort }: PromptOptions = {},
 ): string {
   const body: Record<string, unknown> = {
     model,
@@ -460,7 +464,7 @@ function buildOpenAIRequest(
     if (model.startsWith("openai/gpt-oss")) {
       body.reasoning_effort = GROQ_REASONING_EFFORT === "medium" || GROQ_REASONING_EFFORT === "high"
         ? GROQ_REASONING_EFFORT
-        : "low";
+        : effort ?? "low";
       body.include_reasoning = false;
     } else if (model.startsWith("qwen/")) {
       const qwenEffort = GROQ_QWEN_REASONING_EFFORT === "low"
@@ -986,8 +990,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const questoes: Questao[] = [];
     let falha = "";
 
-    // Uma volta a mais do que o necessário, para repor questões recusadas na conferência.
-    const voltas = Math.ceil(pedidoQuestoes.quantidade / QUESTOES_POR_VEZ) + 1;
+    // Duas voltas a mais do que o necessário, para repor questões recusadas na conferência e na revisão.
+    const voltas = Math.ceil(pedidoQuestoes.quantidade / QUESTOES_POR_VEZ) + 2;
+    let recusadas = 0;
 
     for (let volta = 0; volta < voltas && questoes.length < pedidoQuestoes.quantidade; volta += 1) {
       const faltam = Math.min(QUESTOES_POR_VEZ, pedidoQuestoes.quantidade - questoes.length);
@@ -996,9 +1001,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const raw = await askText(
           pedidoDeQuestoes(pedidoQuestoes, faltam, questoes),
           QUESTIONS_MAX_TOKENS,
-          { system: INSTRUCAO_QUESTOES, temperature: 0.5 },
+          { system: INSTRUCAO_QUESTOES, temperature: 0.5, effort: "medium" },
         );
-        questoes.push(...lerQuestoes(raw, questoes).slice(0, faltam));
+        const novas = lerQuestoes(raw, questoes).slice(0, faltam);
+
+        if (novas.length > 0) {
+          // Sem revisão a questão não é entregue: se esta consulta falhar, o lote é descartado.
+          const revisao = await askText(
+            pedidoDeRevisao(novas),
+            QUESTIONS_MAX_TOKENS,
+            { system: INSTRUCAO_REVISAO, temperature: 0.1, effort: "medium" },
+          );
+          const boas = aprovadas(revisao, novas);
+          recusadas += novas.length - boas.length;
+          questoes.push(...boas);
+        }
       } catch (error) {
         falha = error instanceof Error ? error.message : String(error);
         console.error("Erro ao gerar questões:", falha);
@@ -1013,6 +1030,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       event: "ai_questions",
       requested: pedidoQuestoes.quantidade,
       delivered: questoes.length,
+      rejected: recusadas,
       durationMs: Date.now() - startedAt,
     }));
 

@@ -36,6 +36,13 @@ const daIA = (n, mais = {}) => ({
 const lote = (...questoes) => JSON.stringify({ questoes });
 const varias = (de, ate) => Array.from({ length: ate - de + 1 }, (_, i) => daIA(de + i));
 
+// Responde como a revisão: acha a alternativa "certa n" de cada questão. `mudar` altera uma revisão.
+const revisar = (mudar = () => ({})) => (pedido) => JSON.stringify({
+  revisoes: pedido.messages[1].content.split('\n\n').map((bloco, i) => ({
+    numero: i + 1, resolucao: 'ok', defeito: 'nenhum', resposta: /([A-E])\) certa/.exec(bloco)[1], ...mudar(i + 1),
+  })),
+});
+
 async function pedir(corpo = {}, cabecalhos = {}) {
   const resposta = await ia.responder(new Request('http://funcao.test', {
     method: 'POST',
@@ -86,30 +93,50 @@ test('recusa questão com defeito e aproveita as boas', async () => {
 });
 
 test('função devolve as questões pedidas e usa assunto, nível e instruções', async () => {
-  ia.respostas = [lote(...varias(1, 6))];
+  ia.respostas = [lote(...varias(1, 6)), revisar()];
   const { status, questoes } = await pedir({ instrucoes: 'foque em datas' });
   assert.equal(status, 200);
   assert.equal(questoes.length, 5);
-  assert.equal(ia.pedidos.length, 1);
+  assert.equal(ia.pedidos.length, 2);
   const [sistema, usuario] = ia.pedidos[0].messages.map((m) => m.content);
   assert.match(sistema, /múltipla escolha/);
   assert.match(usuario, /Crie 5 questões[\s\S]*Guerra Fria[\s\S]*Nível fácil[\s\S]*foque em datas/);
 });
 
-test('bloco de 10 sai em dois pedidos, sem repetir', async () => {
-  ia.respostas = [lote(...varias(1, 5)), lote(...varias(6, 10))];
+test('bloco de 10 sai em duas voltas, sem repetir', async () => {
+  ia.respostas = [lote(...varias(1, 5)), revisar(), lote(...varias(6, 10)), revisar()];
   const { questoes } = await pedir({ quantidade: 10 });
   assert.equal(new Set(questoes.map((q) => q.enunciado)).size, 10);
-  assert.match(ia.pedidos[1].messages[1].content, /Não repita[\s\S]*Pergunta 5\?/);
+  assert.match(ia.pedidos[2].messages[1].content, /Não repita[\s\S]*Pergunta 5\?/);
 });
 
 test('questão recusada é reposta, e a falha no meio não perde as prontas', async () => {
-  ia.respostas = [lote(...varias(1, 4)), lote(daIA(5))];
+  ia.respostas = [lote(...varias(1, 4)), revisar(), lote(daIA(5)), revisar()];
   assert.equal((await pedir()).questoes.length, 5);
-  assert.match(ia.pedidos[1].messages[1].content, /Crie 1 questão\./);
+  assert.match(ia.pedidos[2].messages[1].content, /Crie 1 questão\./);
 
-  ia.respostas = [lote(...varias(1, 5)), 500, 500, 500, 429, 429, 429];
+  ia.respostas = [lote(...varias(1, 5)), revisar(), 500, 500, 500, 429, 429, 429];
   assert.equal((await pedir({ quantidade: 10 })).questoes.length, 5);
+});
+
+test('questão reprovada na revisão não chega ao aluno', async () => {
+  ia.respostas = [
+    lote(...varias(1, 5)),
+    revisar((n) => ({ 1: { defeito: 'premissa falsa' }, 2: { resposta: 'nenhuma' }, 3: { numero: 9 } }[n])),
+    lote(...varias(6, 8)),
+    revisar(),
+  ];
+  const { questoes } = await pedir();
+  assert.deepEqual(questoes.map((q) => q.enunciado), [4, 5, 6, 7, 8].map((n) => `Pergunta ${n}?`));
+  const revisao = ia.pedidos[1];
+  assert.match(revisao.messages[0].content, /Você revisa questões/);
+  assert.ok(!/Porque|tema/.test(revisao.messages[1].content), 'a revisão não pode ver a explicação');
+  assert.equal(revisao.reasoning_effort, 'medium');
+
+  ia.respostas = [lote(...varias(1, 5)), 429, 429, 429];
+  assert.equal((await pedir()).status, 429, 'sem revisão, o lote não é entregue');
+  ia.respostas = [lote(...varias(1, 5)), 'ilegível', lote(), lote()];
+  assert.equal((await pedir()).status, 422);
 });
 
 test('erros da geração têm status próprio', async () => {
@@ -117,7 +144,7 @@ test('erros da geração têm status próprio', async () => {
   assert.equal((await pedir()).status, 429);
   ia.respostas = Array(9).fill(500);
   assert.equal((await pedir()).status, 502);
-  ia.respostas = [lote(), lote()];
+  ia.respostas = [lote(), lote(), lote()];
   assert.equal((await pedir()).status, 422);
   assert.equal((await pedir({ content: '  ' })).status, 400);
   ia.liberado = false;

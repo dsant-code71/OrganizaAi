@@ -237,9 +237,11 @@ O site é estático e publicado pela Vercel a partir do GitHub
   `corretas` após o envio e manda as respostas para a IA explicar acertos e
   erros. O gabarito nunca aparece fora do bloco JSON.
 - Com `mode: "questoes"`, a função devolve o bloco do TreinAI em JSON, sem
-  streaming. Ela pede até cinco questões por vez (um bloco de 10 usa dois
-  pedidos), recusa as incompletas ou repetidas, embaralha as alternativas e
-  tenta repor o que faltou. Cada bloco conta como uma requisição no limite de uso.
+  streaming. Ela pede até cinco questões por vez, recusa as incompletas ou
+  repetidas e embaralha as alternativas. Depois, uma segunda consulta resolve as
+  questões sem ver o gabarito: só passam aquelas em que a resposta coincide. O que
+  faltar é pedido de novo. Um bloco de 5 usa ao menos duas consultas à IA, e um de
+  10, quatro, mas cada bloco conta como uma requisição no limite de uso.
 - A cadeia é configurável:
 
 ```bash
