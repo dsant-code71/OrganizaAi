@@ -1,9 +1,11 @@
 // Listas de tarefas do OrganizAI: criar, abrir, renomear e excluir.
-// "Minhas tarefas" é fixa e reúne as tarefas sem lista (inclusive as criadas antes das listas).
+// A lista padrão ("Minhas tarefas") reúne as tarefas sem lista, inclusive as criadas antes das listas.
+// Ela não existe no banco: o nome e a exclusão ficam neste navegador.
 (function () {
     'use strict';
 
     var CHAVE_LISTAS = 'organizaai.listas.visitante.v1';
+    var CHAVE_PADRAO = 'organizaai.lista-padrao.v1';
     var CHAVE_ATUAL = 'organizaai.lista-atual.v1';
     var TELA_COMPACTA = '(max-width: 820px), (max-height: 520px) and (orientation: landscape)';
     var PADRAO = { id: 'padrao', nome: 'Minhas tarefas' };
@@ -14,6 +16,7 @@
     var listas = [PADRAO];
     var idAtual = PADRAO.id;
     var temListas = true;
+    var padraoExcluida = false;
     var menuAberto = null;
 
     function ler(chave) {
@@ -43,6 +46,46 @@
         return tarefa.listaId && conhecida(tarefa.listaId) ? tarefa.listaId : PADRAO.id;
     }
 
+    function lerPadrao() {
+        try {
+            var dados = JSON.parse(ler(CHAVE_PADRAO) || '{}') || {};
+            var nome = typeof dados.nome === 'string' ? dados.nome.trim() : '';
+
+            padraoExcluida = dados.excluida === true;
+            return { id: PADRAO.id, nome: nome || PADRAO.nome };
+        } catch (erro) {
+            console.error('Não foi possível ler a lista padrão.', erro);
+            return PADRAO;
+        }
+    }
+
+    function salvarPadrao(nome, excluida) {
+        window.localStorage.setItem(CHAVE_PADRAO, JSON.stringify({ nome: nome, excluida: excluida }));
+        padraoExcluida = excluida;
+    }
+
+    // A lista padrão excluída volta se for a única ou se sobrar tarefa sem lista.
+    function visiveis() {
+        var mostrarPadrao = !padraoExcluida || listas.length === 1 || cfg.contar(PADRAO.id).total > 0;
+
+        return mostrarPadrao ? listas : listas.slice(1);
+    }
+
+    function aberta() {
+        return listas.find(function (lista) {
+            return lista.id === idAtual;
+        });
+    }
+
+    function garantirAberta() {
+        var opcoes = visiveis();
+
+        if (opcoes.indexOf(aberta()) === -1) {
+            idAtual = opcoes[0].id;
+            guardarAtual();
+        }
+    }
+
     function salvarLocais(novas) {
         try {
             window.localStorage.setItem(CHAVE_LISTAS, JSON.stringify(novas.slice(1)));
@@ -69,7 +112,7 @@
 
     async function carregar() {
         if (!cfg.cliente) {
-            listas = [PADRAO].concat(lerLocais());
+            listas = [lerPadrao()].concat(lerLocais());
         } else {
             var resposta = await cfg.cliente
                 .from('task_lists')
@@ -83,7 +126,7 @@
                 throw resposta.error;
             }
 
-            listas = [PADRAO].concat(resposta.data || []);
+            listas = [temListas ? lerPadrao() : PADRAO].concat(resposta.data || []);
         }
 
         var pedida = /^#lista=(.+)$/.exec(window.location.hash);
@@ -97,6 +140,8 @@
         }
 
         el.nova.hidden = !temListas;
+        el.editar.hidden = !temListas;
+        garantirAberta();
         desenhar();
     }
 
@@ -127,7 +172,9 @@
             return lista.id === id ? Object.assign({}, lista, { nome: nome }) : lista;
         });
 
-        if (cfg.cliente) {
+        if (id === PADRAO.id) {
+            salvarPadrao(nome, padraoExcluida);
+        } else if (cfg.cliente) {
             var resposta = await cfg.cliente.from('task_lists').update({ nome: nome }).eq('id', id);
 
             if (resposta.error) {
@@ -146,8 +193,24 @@
             return lista.id !== id;
         });
 
+        if (id === PADRAO.id) {
+            if (cfg.cliente) {
+                var limpeza = await cfg.cliente
+                    .from('tasks')
+                    .delete()
+                    .eq('user_id', cfg.usuario.id)
+                    .is('list_id', null);
+
+                if (limpeza.error) {
+                    throw limpeza.error;
+                }
+            }
+
+            // Sem outra lista, fica uma padrão vazia, como nos chats.
+            salvarPadrao('', listas.length > 1);
+            novas = [PADRAO].concat(listas.slice(1));
         // No banco, as tarefas da lista saem junto (on delete cascade).
-        if (cfg.cliente) {
+        } else if (cfg.cliente) {
             var resposta = await cfg.cliente.from('task_lists').delete().eq('id', id);
 
             if (resposta.error) {
@@ -157,14 +220,10 @@
             throw new Error('Armazenamento indisponível.');
         }
 
-        listas = novas;
-
-        if (idAtual === id) {
-            idAtual = PADRAO.id;
-            guardarAtual();
-        }
-
         cfg.aoExcluir(id);
+        listas = novas;
+        garantirAberta();
+        cfg.aoTrocar();
         desenhar();
         el.lista.querySelector('.is-active').focus();
     }
@@ -327,7 +386,7 @@
             } else if (evento.key === 'Escape') {
                 evento.stopPropagation();
                 encerrar(false);
-                el.nova.focus();
+                (linha === el.titulo ? el.editar : el.nova).focus();
             }
         });
         campo.addEventListener('blur', function () {
@@ -367,7 +426,7 @@
         });
         linha.appendChild(item);
 
-        if (lista.id !== PADRAO.id) {
+        if (temListas) {
             var opcoes = document.createElement('button');
             opcoes.type = 'button';
             opcoes.className = 'conversation-options';
@@ -389,14 +448,19 @@
 
     function desenhar() {
         menuAberto = null;
-        el.lista.replaceChildren.apply(el.lista, listas.map(criarLinha));
-        el.nome.textContent = listas.find(function (lista) {
-            return lista.id === idAtual;
-        }).nome;
+        el.lista.replaceChildren.apply(el.lista, visiveis().map(criarLinha));
+        el.nome.textContent = aberta().nome;
+        el.titulo.replaceChildren(el.nome, el.editar);
         atualizarContagens();
     }
 
     function atualizarContagens() {
+        // As tarefas podem chegar depois das listas e trazer a lista padrão de volta.
+        if (visiveis().length > el.lista.querySelectorAll('.conversation-item').length) {
+            desenhar();
+            return;
+        }
+
         el.lista.querySelectorAll('.conversation-item').forEach(function (item) {
             var pendentes = cfg.contar(item.dataset.listaId).pendentes;
 
@@ -435,7 +499,9 @@
             sidebar: document.getElementById('sidebar'),
             principal: document.querySelector('.todo-main'),
             lista: document.getElementById('listasTarefas'),
+            titulo: document.getElementById('tituloLista'),
             nome: document.getElementById('nomeLista'),
+            editar: document.getElementById('editarListaBtn'),
             nova: document.getElementById('novaListaBtn'),
             alternar: document.getElementById('listasToggle')
         };
@@ -448,6 +514,14 @@
             el.lista.prepend(linha);
             el.lista.scrollTop = 0;
             pedirNome(linha, '', criar, 'Não foi possível criar a lista.');
+        });
+
+        el.editar.addEventListener('click', function () {
+            var lista = aberta();
+
+            pedirNome(el.titulo, lista.nome, function (nome) {
+                return renomear(lista.id, nome);
+            }, 'Não foi possível renomear a lista.');
         });
 
         el.alternar.addEventListener('click', function () {

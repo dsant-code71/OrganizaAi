@@ -66,7 +66,7 @@ test('renomear e excluir lista', async () => {
   await adicionar(p, 'Lavar louça');
 
   await p.getByRole('button', { name: 'Opções da lista Casa' }).click();
-  await p.getByRole('button', { name: 'Renomear' }).click();
+  await p.getByRole('button', { name: 'Renomear', exact: true }).click();
   await p.fill('.conversation-edit-input', 'Apartamento');
   await p.press('.conversation-edit-input', 'Enter');
   await p.locator('#nomeLista', { hasText: 'Apartamento' }).waitFor();
@@ -79,7 +79,63 @@ test('renomear e excluir lista', async () => {
 
   assert.deepEqual(await t.ler(CHAVES.listas), []);
   assert.deepEqual(await t.ler(CHAVES.tarefas), dadosAntigos()[CHAVES.tarefas]);
-  assert.equal(await p.locator('.conversation-options').count(), 0);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('lápis ao lado do título renomeia a lista aberta', async () => {
+  const t = await abrir('/organizai', { dados: dadosAntigos() });
+  const p = t.pagina;
+  const editar = async (nome, tecla) => {
+    await p.click('#editarListaBtn');
+    await p.fill('#tituloLista input', nome);
+    await p.press('#tituloLista input', tecla);
+  };
+  await criarLista(p, 'Casa');
+  await editar('Nada', 'Escape');
+  assert.equal(await p.locator('#nomeLista').innerText(), 'Casa');
+  await editar('Apartamento', 'Enter');
+  await p.locator('#nomeLista', { hasText: 'Apartamento' }).waitFor();
+  assert.deepEqual((await t.ler(CHAVES.listas)).map((x) => x.nome), ['Apartamento']);
+  assert.equal(await p.locator('#editarListaBtn').isVisible(), true);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('Minhas tarefas pode ser renomeada e excluída', async () => {
+  const t = await abrir('/organizai', { dados: dadosAntigos() });
+  const p = t.pagina;
+  const excluir = async (nome) => {
+    await p.getByRole('button', { name: `Opções da lista ${nome}` }).click();
+    await p.getByRole('button', { name: 'Excluir' }).click();
+    await p.locator('.conversation-menu-confirm').waitFor();
+    await p.getByRole('button', { name: 'Excluir' }).click();
+  };
+  await p.click('#editarListaBtn');
+  await p.fill('#tituloLista input', 'Estudos');
+  await p.press('#tituloLista input', 'Enter');
+  await p.locator('#nomeLista', { hasText: 'Estudos' }).waitFor();
+  await p.reload();
+  await p.locator('#nomeLista', { hasText: 'Estudos' }).waitFor();
+  assert.equal((await textos(p)).length, 3);
+
+  await criarLista(p, 'Casa');
+  await adicionar(p, 'Lavar louça');
+  await excluir('Estudos');
+  await lista(p, 'Estudos').waitFor({ state: 'detached' });
+  await p.reload();
+  await p.locator('.task-item', { hasText: 'Lavar louça' }).waitFor();
+  assert.deepEqual(await p.locator('.conversation-title').allTextContents(), ['Casa']);
+  assert.deepEqual((await t.ler(CHAVES.tarefas)).map((x) => x.texto), ['Lavar louça']);
+
+  // Sem nenhuma lista, sobra uma padrão vazia.
+  await excluir('Casa');
+  await p.locator('#nomeLista', { hasText: 'Minhas tarefas' }).waitFor();
+  await adicionar(p, 'Recomeçar');
+  await excluir('Minhas tarefas');
+  await p.locator('.task-item').waitFor({ state: 'detached' });
+  assert.deepEqual(await p.locator('.conversation-title').allTextContents(), ['Minhas tarefas']);
+  assert.deepEqual(await t.ler(CHAVES.tarefas), []);
   assert.deepEqual(t.erros, []);
   await t.fechar();
 });
@@ -134,17 +190,56 @@ test('tarefa de lista inexistente aparece em Minhas tarefas', async () => {
   await t.fechar();
 });
 
-test('plano do EstudAI abre em Minhas tarefas mesmo com outra lista aberta', async () => {
-  const t = await abrir('/organizai', { dados: dadosAntigos(), respostas: [PLANO] });
+test('plano do EstudAI vira uma lista com o título da conversa', async () => {
+  const comTitulo = (titulo) => [{ title: titulo }, { segment_start: 0 }, { delta: PLANO }, { segment_end: 0, continue: false }];
+  const t = await abrir('/organizai', { dados: dadosAntigos(), respostas: [PLANO, comTitulo('Plano de Matemática'), PLANO] });
   const p = t.pagina;
+  const irPara = (nome) => p.locator('.troca').getByRole('link', { name: nome }).click();
+  const pedir = async (texto, cards) => {
+    await p.fill('#messageInput', texto);
+    await p.press('#messageInput', 'Enter');
+    await p.locator('.plano-botao').nth(cards - 1).waitFor();
+    await p.locator('#sendBtn[title="Enviar mensagem"]').waitFor();
+  };
+  const renomearConversa = async (nome) => {
+    await p.click('#editTitleBtn');
+    await p.locator('.conversation-edit-input').fill(nome);
+    await p.locator('.conversation-edit-input').press('Enter');
+    await p.locator('#chatTitle', { hasText: nome }).waitFor();
+  };
   await criarLista(p, 'Casa');
-  await p.locator('.troca').getByRole('link', { name: 'EstudAI' }).click();
-  await p.fill('#messageInput', 'Monte um plano');
-  await p.press('#messageInput', 'Enter');
+  await irPara('EstudAI');
+
+  // Importada antes de a conversa ter título: o nome chega depois.
+  await p.click('#newConversationBtn');
+  await pedir('Monte um plano', 1);
   await p.locator('.plano-botao').click();
-  await p.getByRole('link', { name: 'Ver tarefas' }).click();
-  await p.locator('.task-item', { hasText: 'Estudar frações' }).waitFor();
-  assert.equal(await p.locator('#nomeLista').innerText(), 'Minhas tarefas');
+  await p.locator('.plano-resultado.ok').waitFor();
+  await pedir('Monte outro', 2);
+  await p.locator('#chatTitle', { hasText: 'Plano de Matemática' }).waitFor();
+  assert.deepEqual((await t.ler(CHAVES.listas)).map((x) => x.nome), ['Casa', 'Plano de Matemática']);
+
+  // Outro plano da mesma conversa entra na mesma lista.
+  await p.locator('.plano-botao').nth(1).click();
+  await p.locator('.plano-resultado.ok', { hasText: 'em Plano de Matemática' }).waitFor();
+  const longo = 'Matemática '.repeat(8).trim();
+  await renomearConversa(longo);
+  await renomearConversa('Frações');
+  await p.locator('.plano-resultado a').last().click();
+  await p.locator('.task-item', { hasText: 'Estudar frações' }).first().waitFor();
+  assert.equal(await p.locator('#nomeLista').innerText(), 'Frações');
+  assert.equal((await textos(p)).length, 6);
+
+  // Nome escrito pelo aluno na lista não é trocado.
+  await lista(p, 'Frações').locator('..').locator('.conversation-options').click();
+  await p.getByRole('button', { name: 'Renomear', exact: true }).click();
+  await p.fill('.conversation-edit-input', 'Minha lista');
+  await p.press('.conversation-edit-input', 'Enter');
+  await p.locator('#nomeLista', { hasText: 'Minha lista' }).waitFor();
+  await irPara('EstudAI');
+  await p.locator('.conversation-item', { hasText: 'Frações' }).click();
+  await renomearConversa('Outro título');
+  assert.deepEqual((await t.ler(CHAVES.listas)).map((x) => x.nome), ['Casa', 'Minha lista']);
   assert.deepEqual(t.erros, []);
   await t.fechar();
 });

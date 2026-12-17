@@ -1,6 +1,7 @@
 import { marked } from "https://esm.sh/marked@12.0.2";
 import DOMPurify from "https://esm.sh/dompurify@3.1.6";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, CHAT_FUNCTION, AUTH_ENABLED } from "./config.js";
+import { adicionarTarefas, garantirLista, gerarIdLocal, renomearLista } from "../core/tarefas.js";
 
 const supabase = window.organizaaiClient;
 
@@ -54,6 +55,8 @@ const TELA_COMPACTA = "(max-width: 820px), (max-height: 520px) and (orientation:
 
 const CHAVE_CONVERSAS_VISITANTE = "organizaai.estudai.visitante.v1";
 const CHAVE_FIXADAS_VISITANTE = "organizaai.estudai.fixadas.v1";
+// Pergunta deixada pelo TreinAI em "Explicar no EstudAI" (assets/js/treino/treinai.js).
+const CHAVE_PERGUNTA_PENDENTE = "organizaai.estudai.pergunta.v1";
 
 function criarIcone(nome) {
   return window.OrganizaIcons ? window.OrganizaIcons.criar(nome) : null;
@@ -100,13 +103,6 @@ function salvarFixadas() {
   } catch (erro) {
     console.warn("Não foi possível salvar conversas fixadas.", erro);
   }
-}
-
-function gerarIdLocal() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
 }
 
 function iniciaisConta(email) {
@@ -224,10 +220,6 @@ function normalizarErroVisivel(texto) {
 }
 
 /* ---------------- Plano de estudos → tarefas OrganizAI ---------------- */
-
-// Mesma chave usada por assets/js/todo/todolist.js (organizaai.tarefas.visitante.v1).
-// Alterou aqui? Altere lá também.
-const CHAVE_TAREFAS_VISITANTE = "organizaai.tarefas.visitante.v1";
 
 function normalizarPrioridadePlano(valor) {
   const bruto = String(valor ?? "").trim().toLowerCase();
@@ -561,70 +553,9 @@ function montarMensagemRespostas(perguntas, selecionadas) {
   return linhas.join("\n");
 }
 
-async function adicionarTarefasDoPlano(itens) {
-  if (!itens.length) {
-    return 0;
-  }
-
-  if (!AUTH_ENABLED) {
-    let lista = [];
-
-    try {
-      const bruto = window.localStorage.getItem(CHAVE_TAREFAS_VISITANTE);
-      const dados = bruto ? JSON.parse(bruto) : [];
-
-      if (Array.isArray(dados)) {
-        lista = dados.filter((item) => item && typeof item === "object");
-      }
-    } catch {
-      lista = [];
-    }
-
-    let ordem = lista.reduce((maior, item) => Math.max(maior, Number(item?.ordem) || 0), 0);
-    const base = Date.now();
-
-    for (const item of itens) {
-      ordem += 1;
-      lista.push({
-        id: gerarIdLocal(),
-        texto: item.titulo,
-        concluida: false,
-        prioridade: item.prioridade,
-        ordem,
-        criadoEm: base + ordem,
-      });
-    }
-
-    window.localStorage.setItem(CHAVE_TAREFAS_VISITANTE, JSON.stringify(lista));
-    return itens.length;
-  }
-
-  const { data: topo, error: erroTopo } = await supabase
-    .from("tasks")
-    .select("ordem")
-    .order("ordem", { ascending: false })
-    .limit(1);
-
-  if (erroTopo) {
-    throw erroTopo;
-  }
-
-  const maior = topo?.[0] ? Number(topo[0].ordem) : 0;
-  const registros = itens.map((item, indice) => ({
-    user_id: state.session.user.id,
-    texto: item.titulo,
-    concluida: false,
-    prioridade: item.prioridade === "média" ? "media" : item.prioridade,
-    ordem: (isFinite(maior) ? maior : 0) + indice + 1,
-  }));
-
-  const { error: erroInsert } = await supabase.from("tasks").insert(registros);
-
-  if (erroInsert) {
-    throw erroInsert;
-  }
-
-  return registros.length;
+// Sem conta, listas e tarefas ficam neste navegador.
+function contaDasTarefas() {
+  return AUTH_ENABLED ? { cliente: supabase, usuarioId: state.session.user.id } : null;
 }
 
 function montarCardPlano(plano, estado) {
@@ -726,7 +657,7 @@ function montarCardPlano(plano, estado) {
 
     if (estado.resultado.tipo === "ok") {
       const link = document.createElement("a");
-      link.href = "/organizai#lista=padrao";
+      link.href = `/organizai#lista=${encodeURIComponent(estado.resultado.listaId)}`;
       link.textContent = "Ver tarefas";
       resultado.appendChild(link);
     }
@@ -754,6 +685,8 @@ function montarCardPlano(plano, estado) {
   atualizarBotao();
 
   botao.addEventListener("click", async () => {
+    const conversa = state.conversations.find((item) => item.id === state.currentId);
+
     estado.enviando = true;
     atualizarBotao();
 
@@ -762,10 +695,12 @@ function montarCardPlano(plano, estado) {
       .filter((_, indice) => estado.marcados.has(indice));
 
     try {
-      const quantidade = await adicionarTarefasDoPlano(itens);
+      const destino = await garantirLista(conversa.id, conversa.title, contaDasTarefas());
+      const quantidade = await adicionarTarefas(itens, destino?.id, contaDasTarefas());
       estado.resultado = {
         tipo: "ok",
-        texto: `${quantidade} ${quantidade > 1 ? "tarefas adicionadas" : "tarefa adicionada"} em Minhas tarefas.`,
+        texto: `${quantidade} ${quantidade > 1 ? "tarefas adicionadas" : "tarefa adicionada"} em ${destino?.nome ?? "Minhas tarefas"}.`,
+        listaId: destino?.id ?? "padrao",
       };
     } catch (erro) {
       console.error("Não foi possível adicionar as tarefas do plano.", erro);
@@ -1135,6 +1070,8 @@ async function applyGuestState() {
   if (window.matchMedia("(min-width: 821px)").matches) {
     el.messageInput.focus();
   }
+
+  await atenderPerguntaPendente();
 }
 
 async function initAuth() {
@@ -1178,6 +1115,7 @@ async function applyAuthState() {
       if (window.matchMedia("(min-width: 821px)").matches) {
         el.messageInput.focus();
       }
+      return atenderPerguntaPendente();
     });
   } else {
     closeSidebar();
@@ -1731,6 +1669,7 @@ async function aplicarTitulo(conversationId, title) {
     return;
   }
 
+  const tituloAnterior = conversation.title;
   conversation.title = title.trim();
 
   if (state.currentId === conversationId) {
@@ -1743,6 +1682,7 @@ async function aplicarTitulo(conversationId, title) {
     conversation.updated_at = new Date().toISOString();
     salvarConversasLocais();
     renderConversations();
+    await renomearLista(conversationId, tituloAnterior, conversation.title, contaDasTarefas());
     return;
   }
 
@@ -1753,6 +1693,7 @@ async function aplicarTitulo(conversationId, title) {
 
   if (!error) {
     renderConversations();
+    await renomearLista(conversationId, tituloAnterior, conversation.title, contaDasTarefas());
   }
 }
 
@@ -2307,7 +2248,12 @@ async function runAssistantReply(conversationId, text, isRetry = false) {
     }
 
     if (error && error.status === 429) {
-      appendError("Limite diário da IA atingido. Tente novamente mais tarde.", null);
+      appendError(
+        error.motivo === "limite-por-hora"
+          ? "Você atingiu o limite de pedidos por hora. Tente de novo em até uma hora."
+          : "O limite gratuito da IA acabou em todos os provedores. Tente de novo mais tarde.",
+        null,
+      );
       return;
     }
 
@@ -2357,6 +2303,22 @@ async function aguardarEnvioLivre() {
 
   while (state.sending && Date.now() - inicio < 120000) {
     await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+// Pergunta que veio do TreinAI: abre uma conversa nova e já pede a explicação.
+async function atenderPerguntaPendente() {
+  let pergunta = null;
+
+  try {
+    pergunta = window.sessionStorage.getItem(CHAVE_PERGUNTA_PENDENTE);
+    window.sessionStorage.removeItem(CHAVE_PERGUNTA_PENDENTE);
+  } catch (erro) {
+    console.error("Não foi possível ler a pergunta do TreinAI.", erro);
+  }
+
+  if (pergunta && await createConversation()) {
+    await enviarMensagem(pergunta);
   }
 }
 
@@ -2480,16 +2442,19 @@ async function streamReply(conversationId, content, handlers = {}, isRetry = fal
 
   if (!response.ok) {
     let message = "Erro " + response.status;
+    let motivo;
     try {
       const payload = await response.json();
       if (payload?.error) {
         message = payload.error;
+        motivo = payload.motivo;
       }
     } catch {
       /* resposta sem JSON */
     }
     const error = new Error(message);
     error.status = response.status;
+    error.motivo = motivo;
     throw error;
   }
 

@@ -15,6 +15,8 @@ const CHAVES = {
   fixadas: 'organizaai.estudai.fixadas.v1',
   tarefas: 'organizaai.tarefas.visitante.v1',
   listas: 'organizaai.listas.visitante.v1',
+  blocos: 'organizaai.treinai.visitante.v1',
+  assuntos: 'organizaai.treinai.assuntos.v1',
   tema: 'organizaai-tema',
   cor: 'organizaai-cor-destaque',
 };
@@ -49,7 +51,7 @@ function sse(eventos) {
 }
 
 // Abre uma página isolada. `dados` são gravados no localStorage só na primeira carga,
-// `respostas` é a fila de textos (ou status de erro) devolvidos pela IA falsa.
+// `respostas` é a fila de textos, objetos JSON ou status de erro devolvidos pela IA falsa.
 async function abrir(rota, { celular = false, dados = {}, respostas = [], contexto = {}, aguardarIA = null } = {}) {
   const perfil = celular
     ? { ...devices['Pixel 5'], viewport: { width: 375, height: 812 } }
@@ -104,6 +106,11 @@ async function abrir(rota, { celular = false, dados = {}, respostas = [], contex
       return;
     }
 
+    if (typeof proxima === 'object' && !Array.isArray(proxima)) {
+      await rotaRede.fulfill({ status: 200, headers: cabecalhos, json: proxima });
+      return;
+    }
+
     const eventos = Array.isArray(proxima)
       ? proxima
       : [{ segment_start: 0 }, { delta: proxima }, { segment_end: 0, reason: 'stop', continue: false }];
@@ -154,6 +161,7 @@ function dadosAntigos() {
       },
     ],
     [CHAVES.fixadas]: ['c-roma'],
+    [CHAVES.assuntos]: { Fotossíntese: true, 'Roma antiga': true },
     [CHAVES.tarefas]: [
       { id: 't1', texto: 'Revisar biologia', concluida: false, prioridade: 'alta', ordem: 1, criadoEm },
       { id: 't2', texto: 'Ler capítulo 3', concluida: true, prioridade: 'baixa', ordem: 2, criadoEm },
@@ -179,4 +187,28 @@ const PERGUNTAS = 'Vamos treinar.\n\n```perguntas\n' + JSON.stringify({
   ],
 }) + '\n```';
 
-module.exports = { BASE, CHAVES, PLANO, PERGUNTAS, iniciar, encerrar, abrir, dadosAntigos };
+const questao = (n, correta = 0) => ({
+  enunciado: `Pergunta ${n}?`,
+  alternativas: ['Um', 'Dois', 'Três', 'Quatro', 'Cinco'],
+  correta,
+  explicacao: `Explicação ${n}.`,
+  tema: `tema ${n}`,
+});
+
+// Um bloco de cada situação; "Terminado" tem 1 acerto em 3 e duas tentativas.
+function blocosDeTeste() {
+  const bloco = (id, nome, mais) => ({
+    id, nome, questoes: [1, 2, 3].map((n) => questao(n)), ordem: [0, 1, 2],
+    respostas: {}, posicao: 0, fim: false, fora: {}, tentativas: [], ...mais,
+  });
+  return [
+    bloco('b-andamento', 'Em andamento', { respostas: { 0: 1 }, posicao: 1 }),
+    bloco('b-terminado', 'Terminado', {
+      respostas: { 0: 0, 1: 2 }, fim: true, tentativas: [{ acertos: 0, total: 3 }, { acertos: 1, total: 3 }],
+    }),
+  ];
+}
+
+module.exports = {
+  BASE, CHAVES, PLANO, PERGUNTAS, iniciar, encerrar, abrir, dadosAntigos, questao, blocosDeTeste,
+};
