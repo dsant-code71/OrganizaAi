@@ -91,6 +91,32 @@ test('resposta vazia ou erro no começo também troca de provedor', async () => 
   assert.equal((await conversar()).texto, 'Certo.');
 });
 
+test('cada modelo pulado deixa o motivo nos logs, sem chave nem conversa', async (t) => {
+  const avisos = t.mock.method(console, 'warn', () => {});
+  Object.assign(ia.ambiente, { GROQ_API_KEY: 'chave-secreta', GEMINI_API_KEY: 'outra-chave' });
+  ia.respostas = [
+    Response.json({ error: { message: 'Chave chave-secreta inválida', failed_generation: 'texto do aluno' } }, { status: 401 }),
+    Response.json([{ error: { code: 429, message: 'You exceeded your quota' } }], { status: 429 }),
+    fluxo(dado({ choices: [{ delta: {}, finish_reason: 'stop' }] })),
+  ];
+  await conversar();
+  ia.respostas = [cai(), () => { throw new Error('rede'); }, 'Certo.'];
+  (await importar('provedores.ts')).descansos.clear();
+  assert.equal((await conversar()).texto, 'Certo.');
+
+  const registros = avisos.mock.calls.map((c) => JSON.parse(c.arguments[0]));
+  assert.ok(registros.every((r) => r.event === 'ai_skip'));
+  assert.deepEqual(registros.map((r) => [r.provider, r.model, r.reason, r.status]), [
+    ['groq', 'g1', 'erro', 401],
+    ['gemini', 'm1', 'sem-cota', 429],
+    ['openrouter', 'o1:free', 'vazio', null],
+    ['groq', 'g1', 'queda', null],
+    ['gemini', 'm1', 'sem-conexao', null],
+  ]);
+  assert.equal(registros[0].detail, 'Chave *** inválida');
+  assert.equal(registros[1].detail, 'You exceeded your quota');
+});
+
 test('queda no meio: o próximo continua sem repetir nem perder a pergunta', async () => {
   for (const queda of [
     cai(pedaco('Primeira frase. '), pedaco('Segunda fra')),

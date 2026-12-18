@@ -366,6 +366,9 @@ Em bancos existentes, `0003` aplica a limpeza.
   enunciado e resolve as questões sem ver gabarito nem explicação. Só ficam as sem
   defeito e com a mesma resposta. Se a revisão falhar, o lote é descartado. O log
   `ai_questions` traz pedidas, entregues e recusadas na revisão.
+- Quando um modelo é pulado, o log `ai_skip` traz provedor, modelo, motivo
+  (`sem-cota`, `erro`, `demorou`, `sem-conexao`, `vazio` ou `queda`), status e a
+  mensagem do provedor, sem a chave.
 - A revisão reduz os erros, mas não os elimina. Por isso há "Questão com
   problema", que tira a questão da nota.
 - A correção é local. Refazer as erradas cria uma tentativa só com elas.
@@ -436,7 +439,7 @@ Ao reativar a autenticação, aplique também as migrations com
   `needsTitle` acrescenta até dois pedidos curtos à IA na mesma requisição, e
   `mode: "questoes"` faz até nove (a conferência do assunto e quatro voltas de geração e revisão). Risco residual: o endpoint continua anônimo.
 - `ALLOWED_ORIGINS` define as origens aceitas; sem ele, valem produção e
-  localhost. `CHAT_RATE_LIMIT_MAX` (20) e `CHAT_RATE_LIMIT_WINDOW_SECONDS`
+  localhost. `CHAT_RATE_LIMIT_MAX` (20 no código, 60 em produção) e `CHAT_RATE_LIMIT_WINDOW_SECONDS`
   (3600) controlam a cota via `0004_chat_rate_limit.sql`.
 - `vercel.json` aplica CSP, `nosniff`, `Referrer-Policy` e `X-Frame-Options`.
 - Rotacione tokens e chaves expostos.

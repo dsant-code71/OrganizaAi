@@ -57,6 +57,17 @@ export function erroDoStream(erro: unknown): ErroProvedor {
 
 export const semCota = (status: number): boolean => status === 429 || status === 402;
 
+// Só a mensagem do provedor: o corpo inteiro do erro pode trazer trechos da conversa.
+export function resumoDoErro(detalhe: string): string {
+  try {
+    const lido = JSON.parse(detalhe);
+    const { error } = Array.isArray(lido) ? lido[0] : lido;
+    return String(error?.message ?? error?.status ?? error?.code ?? "");
+  } catch {
+    return detalhe;
+  }
+}
+
 // Até quando cada modelo fica no fim da fila. Vale enquanto esta instância da função viver.
 export const descansos = new Map<string, number>();
 
