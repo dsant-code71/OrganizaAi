@@ -13,15 +13,12 @@ export async function hashKey(value: string): Promise<string> {
 }
 
 export async function allowsRequest(
-  supabaseUrl: string | undefined,
-  anonKey: string | undefined,
+  supabaseUrl: string,
+  serviceKey: string,
   chave: string,
 ): Promise<boolean> {
-  if (!supabaseUrl || !anonKey) {
-    return false;
-  }
-
-  const db = createClient(supabaseUrl, anonKey);
+  // Só a função registra pedidos: o contador não aceita chamadas vindas do navegador.
+  const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await db.rpc("registrar_chat_request", {
     p_chave: chave,
     p_limite: RATE_LIMIT_MAX,

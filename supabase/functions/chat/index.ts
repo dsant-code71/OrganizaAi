@@ -25,6 +25,7 @@ import {
   comPrimeiro,
   registrarPulo,
   registrarQueda,
+  somarUso,
   streamGemini,
   streamOpenAI,
   type StreamState,
@@ -87,13 +88,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (chain.length === 0) {
     return respond(
-      { error: "Nenhum provedor de IA configurado. Defina GEMINI_API_KEY e/ou GROQ_API_KEY nos secrets do Supabase." },
+      { error: "Nenhum provedor de IA configurado. Defina GROQ_API_KEY, GEMINI_API_KEY ou OPENROUTER_API_KEY nos secrets do Supabase." },
       500,
     );
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
   let payload: {
     conversationId?: string;
@@ -246,7 +248,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ? `guest:${await hashKey(clientIp)}`
     : `user:${userId}`;
 
-  if (!await allowsRequest(supabaseUrl, anonKey, rateKey)) {
+  if (!supabaseUrl || !serviceKey) {
+    return respond({ error: "Servidor não configurado." }, 500);
+  }
+
+  if (!await allowsRequest(supabaseUrl, serviceKey, rateKey)) {
     return respond(
       { error: "Limite de pedidos por hora atingido. Tente novamente mais tarde.", motivo: "limite-por-hora" },
       429,
@@ -268,17 +274,45 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const startedAt = Date.now();
   const streamDeadline = startedAt + CONTINUATION_MAX_MS;
 
+  // Para as consultas à IA quando o aluno para a resposta ou sai da página.
+  // No chat, quem avisa é o cancel() do streaming; no TreinAI, o fim da conexão.
+  const encerrar = new AbortController();
+  const cancelado = () => encerrar.signal.aborted;
+
+  if (semConversa) {
+    req.signal?.addEventListener("abort", () => encerrar.abort(), { once: true });
+  }
+
+  // Tokens de cada consulta que começou a responder, para os logs do pedido.
+  const usos: Usage[] = [];
+  const resumoDoUso = () => {
+    const total = usos.reduce(somarUso, {});
+
+    return {
+      calls: usos.length,
+      promptTokens: total.promptTokens ?? null,
+      completionTokens: total.completionTokens ?? null,
+      thoughtTokens: total.thoughtTokens ?? null,
+      totalTokens: total.totalTokens ?? null,
+    };
+  };
+
   // Abre a resposta no primeiro provedor que começar a escrever. Limite, erro ou resposta
   // vazia passam para o próximo, com as mesmas mensagens.
   const openUpstream = async (
     requestMessages: ChatMessage[],
     deadline: number,
-    { maxTokens, options, usage = {} }: { maxTokens?: number; options?: PromptOptions; usage?: Usage } = {},
+    { maxTokens, options }: { maxTokens?: number; options?: PromptOptions } = {},
   ): Promise<OpenUpstreamResult> => {
     let lastDetail = "";
     let quotaExceeded = false;
 
     for (const candidate of ordenar(chain)) {
+      if (cancelado()) {
+        lastDetail = "Pedido cancelado.";
+        break;
+      }
+
       if (Date.now() > deadline) {
         lastDetail = "Tempo total excedido ao consultar a IA.";
         break;
@@ -307,7 +341,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
               "x-goog-api-key": key,
             },
             body: buildGeminiRequest(requestMessages, maxTokens, options),
-            signal: requestController.signal,
+            signal: AbortSignal.any([requestController.signal, encerrar.signal]),
           });
         } else {
           const headers: Record<string, string> = {
@@ -336,11 +370,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
               maxTokens,
               options,
             ),
-            signal: requestController.signal,
+            signal: AbortSignal.any([requestController.signal, encerrar.signal]),
           });
         }
       } catch (error) {
         clearTimeout(timer);
+
+        if (cancelado()) {
+          lastDetail = "Pedido cancelado.";
+          break;
+        }
+
         lastDetail = `${candidate.provider}:${candidate.model} indisponível (${String(error)}).`;
         registrarPulo(
           candidate,
@@ -363,6 +403,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
 
       const state: StreamState = {};
+      const usage: Usage = {};
       const ler = candidate.provider === "gemini" ? streamGemini : streamOpenAI;
       const iterator = ler(attempt.body, usage, state);
 
@@ -370,6 +411,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const primeiro = await iterator.next();
 
         if (!primeiro.done) {
+          usos.push(usage);
           return { ok: true, texto: comPrimeiro(primeiro.value, iterator), state, candidate };
         }
 
@@ -377,6 +419,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
         registrarPulo(candidate, "vazio", null);
       } catch (error) {
         lastDetail = String(error);
+
+        if (cancelado()) {
+          break;
+        }
+
         quotaExceeded ||= semCota(registrarQueda(candidate, error));
       }
     }
@@ -403,6 +450,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
         return raw;
       } catch (error) {
+        if (cancelado()) {
+          throw error;
+        }
+
         const status = registrarQueda(request.candidate, error);
 
         if (tentativa >= chain.length) {
@@ -458,7 +509,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const voltas = Math.ceil(pedidoQuestoes.quantidade / QUESTOES_POR_VEZ) + 2;
     let recusadas = 0;
 
-    for (let volta = 0; volta < voltas && questoes.length < pedidoQuestoes.quantidade; volta += 1) {
+    for (
+      let volta = 0;
+      volta < voltas && questoes.length < pedidoQuestoes.quantidade && !cancelado();
+      volta += 1
+    ) {
       const faltam = Math.min(QUESTOES_POR_VEZ, pedidoQuestoes.quantidade - questoes.length);
 
       try {
@@ -495,6 +550,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       requested: pedidoQuestoes.quantidade,
       delivered: questoes.length,
       rejected: recusadas,
+      cancelled: cancelado(),
+      ...resumoDoUso(),
       durationMs: Date.now() - startedAt,
     }));
 
@@ -526,8 +583,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return "";
   };
 
-  const usage: Usage = {};
-  const initial = await openUpstream(messages, Math.min(streamDeadline, startedAt + MAX_TOTAL_MS), { usage });
+  const initial = await openUpstream(messages, Math.min(streamDeadline, startedAt + MAX_TOTAL_MS));
 
   if (!initial.ok) {
     if (initial.quotaExceeded) {
@@ -551,6 +607,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const startedStream = Date.now();
+      // Depois que o aluno para, nada mais é enviado.
+      const enviar = (bytes: Uint8Array) => {
+        if (!cancelado()) {
+          controller.enqueue(bytes);
+        }
+      };
       let generatedAll = "";
       let nextPrefix = "";
       let segmentsSaved = 0;
@@ -576,7 +638,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             }
           }
 
-          controller.enqueue(encoder.encode(sse(title ? { title } : { titleFail: "invalid" })));
+          enviar(encoder.encode(sse(title ? { title } : { titleFail: "invalid" })));
         } catch (error) {
           console.error("Erro ao gerar título:", error);
         }
@@ -595,7 +657,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           let guardStopped = false;
           let caiu = false;
 
-          controller.enqueue(encoder.encode(sse({ segment_start: segmentIndex, prefix })));
+          enviar(encoder.encode(sse({ segment_start: segmentIndex, prefix })));
 
           try {
             for await (const delta of texto) {
@@ -611,7 +673,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
               if (out.emitted) {
                 segmentVisible += out.emitted;
-                controller.enqueue(encoder.encode(sse({ delta: out.emitted })));
+                enviar(encoder.encode(sse({ delta: out.emitted })));
               }
 
               if (
@@ -625,9 +687,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
               }
             }
           } catch (error) {
-            // O provedor parou no meio: o próximo continua deste ponto.
-            caiu = true;
-            registrarQueda(current.candidate, error);
+            if (!cancelado()) {
+              // O provedor parou no meio: o próximo continua deste ponto.
+              caiu = true;
+              registrarQueda(current.candidate, error);
+            }
           }
 
           const tail = filter.finish();
@@ -639,7 +703,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
             if (out.emitted) {
               segmentVisible += out.emitted;
-              controller.enqueue(encoder.encode(sse({ delta: out.emitted })));
+              enviar(encoder.encode(sse({ delta: out.emitted })));
             }
           }
 
@@ -647,7 +711,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             && approximateTokens(segmentGenerated) >= Math.floor(SEGMENT_MAX_OUTPUT_TOKENS * 0.95);
           const limitReached = isLengthFinish(state.finishReason) || likelyCut;
           const markerFound = filter.markerFound;
-          let shouldContinue = caiu || markerFound || limitReached || guardStopped;
+          let shouldContinue = !cancelado() && (caiu || markerFound || limitReached || guardStopped);
 
           if (!caiu && !segmentVisible.trim() && !boundaries.pendingText.trim()) {
             shouldContinue = false;
@@ -678,7 +742,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
             if (pending) {
               segmentVisible += pending;
-              controller.enqueue(encoder.encode(sse({ delta: pending })));
+              enviar(encoder.encode(sse({ delta: pending })));
             }
           } else {
             nextPrefix = boundaries.takePending();
@@ -702,7 +766,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             segmentsSaved += 1;
           }
 
-          controller.enqueue(encoder.encode(sse({
+          enviar(encoder.encode(sse({
             segment_end: segmentIndex,
             reason: state.finishReason ?? (guardStopped ? "soft_limit" : "stop"),
             continue: shouldContinue,
@@ -715,11 +779,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
           const next = await openUpstream(
             generatedAll.trim() ? mensagensDeContinuacao(messages, generatedAll, MAX_HISTORY_CHARS) : messages,
             streamDeadline,
-            { usage },
           );
 
           if (!next.ok) {
-            controller.enqueue(encoder.encode(sse({
+            enviar(encoder.encode(sse({
               error: next.quotaExceeded
                 ? "Limite de uso da IA atingido ao continuar a resposta."
                 : "Erro ao continuar a resposta.",
@@ -731,15 +794,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
         }
 
         if (truncated) {
-          controller.enqueue(encoder.encode(sse({ truncated: true, reason: truncationReason })));
+          enviar(encoder.encode(sse({ truncated: true, reason: truncationReason })));
         }
 
         await titleTask;
-        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        enviar(encoder.encode("data: [DONE]\n\n"));
       } catch (error) {
         console.error("Erro no streaming:", error);
         try {
-          controller.enqueue(encoder.encode(sse({ error: "Erro ao gerar a resposta." })));
+          enviar(encoder.encode(sse({ error: "Erro ao gerar a resposta." })));
         } catch {
           // ignore
         }
@@ -748,14 +811,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
           event: "ai_usage",
           provider: current.candidate.provider,
           model: current.candidate.model,
-          promptTokens: usage.promptTokens ?? null,
-          completionTokens: usage.completionTokens ?? null,
-          thoughtTokens: usage.thoughtTokens ?? null,
-          totalTokens: usage.totalTokens ?? null,
+          ...resumoDoUso(),
           outputChars: generatedAll.length,
           segments: segmentsSaved,
           truncated,
           truncationReason: truncated ? truncationReason : null,
+          cancelled: cancelado(),
           durationMs: Date.now() - startedStream,
         }));
 
@@ -765,6 +826,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
           // ignore
         }
       }
+    },
+    // O aluno parou a resposta ou fechou a página: as consultas à IA param junto.
+    cancel() {
+      encerrar.abort();
     },
   });
 
