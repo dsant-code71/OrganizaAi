@@ -6,7 +6,6 @@ export const DEFAULT_ALLOWED_ORIGINS = [
   "https://organizai-dsant.vercel.app",
   "http://localhost:3000",
   "http://127.0.0.1:3000",
-  "http://127.0.0.1:8765",
 ];
 
 export function allowedOrigins(): string[] {
@@ -42,13 +41,7 @@ export function envInt(name: string, fallback: number, min: number, max: number)
   return Math.min(max, Math.max(min, parsed));
 }
 
-export const LEGACY_MAX_OUTPUT_TOKENS = Deno.env.get("AI_MAX_OUTPUT_TOKENS");
-export const SEGMENT_MAX_OUTPUT_TOKENS = envInt(
-  "AI_SEGMENT_MAX_TOKENS",
-  LEGACY_MAX_OUTPUT_TOKENS ? Number.parseInt(LEGACY_MAX_OUTPUT_TOKENS, 10) || 1024 : 1024,
-  256,
-  4096,
-);
+export const SEGMENT_MAX_OUTPUT_TOKENS = envInt("AI_SEGMENT_MAX_TOKENS", 1024, 256, 4096);
 export const TOTAL_OUTPUT_TOKENS = envInt("AI_TOTAL_OUTPUT_TOKENS", 8192, SEGMENT_MAX_OUTPUT_TOKENS, 32768);
 export const MAX_SEGMENTS = envInt("AI_MAX_SEGMENTS", 8, 1, 20);
 export const CONTINUATION_MAX_MS = envInt("AI_CONTINUATION_DEADLINE_MS", 120000, 30000, 300000);
@@ -80,20 +73,7 @@ export function getProviderKey(provider: Provider): string | undefined {
 export function resolveChain(): Candidate[] {
   const raw = Deno.env.get("AI_CHAIN")?.trim();
   const lida = raw ? parseChain(raw) : [];
-  const configured = lida.length > 0 ? lida : null;
-  const chain = configured ?? [...DEFAULT_CHAIN];
-  const legacyModel = Deno.env.get("GEMINI_MODEL")?.trim();
-
-  if (!configured && legacyModel) {
-    const index = chain.findIndex((candidate) => candidate.provider === "gemini");
-
-    if (index >= 0) {
-      chain[index] = { provider: "gemini", model: legacyModel };
-    } else {
-      chain.push({ provider: "gemini", model: legacyModel });
-    }
-  }
-
+  const chain = lida.length > 0 ? lida : DEFAULT_CHAIN;
   const seen = new Set<string>();
 
   return chain.filter((candidate) => {

@@ -10,6 +10,18 @@ export type Usage = {
   totalTokens?: number;
 };
 
+// Soma os tokens de várias consultas, para o log do pedido.
+export function somarUso(total: Usage, parcial: Usage): Usage {
+  const somar = (a?: number, b?: number) => (a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0));
+
+  return {
+    promptTokens: somar(total.promptTokens, parcial.promptTokens),
+    completionTokens: somar(total.completionTokens, parcial.completionTokens),
+    thoughtTokens: somar(total.thoughtTokens, parcial.thoughtTokens),
+    totalTokens: somar(total.totalTokens, parcial.totalTokens),
+  };
+}
+
 export type StreamState = { finishReason?: string };
 
 export function makeIdleReader(reader: ReadableStreamDefaultReader<Uint8Array>) {
@@ -58,11 +70,8 @@ export function applyOpenAIUsage(meta: Record<string, unknown> | undefined, usag
   }
 }
 
-export async function* streamGemini(
-  body: ReadableStream<Uint8Array>,
-  usage: Usage,
-  state: StreamState,
-): AsyncGenerator<string> {
+// Lê os eventos "data:" do streaming. Erro enviado no meio do streaming vira exceção.
+async function* lerEventos(body: ReadableStream<Uint8Array>): AsyncGenerator<Record<string, any>> {
   const reader = body.getReader();
   const read = makeIdleReader(reader);
   const decoder = new TextDecoder();
@@ -106,19 +115,7 @@ export async function* streamGemini(
           throw erroDoStream(parsed.error);
         }
 
-        applyGeminiUsage(parsed?.usageMetadata, usage);
-
-        const finishReason = parsed?.candidates?.[0]?.finishReason;
-        if (typeof finishReason === "string") {
-          state.finishReason = finishReason;
-        }
-
-        const parts = parsed?.candidates?.[0]?.content?.parts ?? [];
-        for (const part of parts) {
-          if (typeof part?.text === "string" && part.text.length > 0) {
-            yield part.text;
-          }
-        }
+        yield parsed;
       }
     }
   } finally {
@@ -130,83 +127,55 @@ export async function* streamGemini(
   }
 }
 
+export async function* streamGemini(
+  body: ReadableStream<Uint8Array>,
+  usage: Usage,
+  state: StreamState,
+): AsyncGenerator<string> {
+  for await (const parsed of lerEventos(body)) {
+    applyGeminiUsage(parsed?.usageMetadata, usage);
+
+    const finishReason = parsed?.candidates?.[0]?.finishReason;
+    if (typeof finishReason === "string") {
+      state.finishReason = finishReason;
+    }
+
+    const parts = parsed?.candidates?.[0]?.content?.parts ?? [];
+    for (const part of parts) {
+      if (typeof part?.text === "string" && part.text.length > 0) {
+        yield part.text;
+      }
+    }
+  }
+}
+
 export async function* streamOpenAI(
   body: ReadableStream<Uint8Array>,
   usage: Usage,
   state: StreamState,
 ): AsyncGenerator<string> {
-  const reader = body.getReader();
-  const read = makeIdleReader(reader);
-  const decoder = new TextDecoder();
-  let buffer = "";
+  for await (const parsed of lerEventos(body)) {
+    applyOpenAIUsage(parsed?.x_groq?.usage, usage);
+    applyOpenAIUsage(parsed?.usage, usage);
 
-  try {
-    while (true) {
-      const { done, value } = await read();
-
-      if (done) {
-        break;
-      }
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-
-      for (const line of lines) {
-        const trimmed = line.trim();
-
-        if (!trimmed.startsWith("data:")) {
-          continue;
-        }
-
-        const data = trimmed.slice(5).trim();
-
-        if (!data || data === "[DONE]") {
-          continue;
-        }
-
-        let parsed;
-
-        try {
-          parsed = JSON.parse(data);
-        } catch {
-          // ignora chunks malformados
-          continue;
-        }
-
-        if (parsed?.error) {
-          throw erroDoStream(parsed.error);
-        }
-
-        applyOpenAIUsage(parsed?.x_groq?.usage, usage);
-        applyOpenAIUsage(parsed?.usage, usage);
-
-        const finishReason = parsed?.choices?.[0]?.finish_reason;
-        if (typeof finishReason === "string") {
-          state.finishReason = finishReason;
-        }
-
-        const delta = parsed?.choices?.[0]?.delta;
-        let text = "";
-
-        if (typeof delta?.content === "string") {
-          text = delta.content;
-        } else if (Array.isArray(delta?.content)) {
-          text = delta.content
-            .map((part: Record<string, unknown>) => typeof part?.text === "string" ? part.text : "")
-            .join("");
-        }
-
-        if (text.length > 0) {
-          yield text;
-        }
-      }
+    const finishReason = parsed?.choices?.[0]?.finish_reason;
+    if (typeof finishReason === "string") {
+      state.finishReason = finishReason;
     }
-  } finally {
-    try {
-      await reader.cancel();
-    } catch {
-      // ignore
+
+    const delta = parsed?.choices?.[0]?.delta;
+    let text = "";
+
+    if (typeof delta?.content === "string") {
+      text = delta.content;
+    } else if (Array.isArray(delta?.content)) {
+      text = delta.content
+        .map((part: Record<string, unknown>) => typeof part?.text === "string" ? part.text : "")
+        .join("");
+    }
+
+    if (text.length > 0) {
+      yield text;
     }
   }
 }
