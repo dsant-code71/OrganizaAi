@@ -123,8 +123,6 @@ supabase/
   functions/chat/questoes.ts       Instrução e conferência das questões do TreinAI
 docs/
   DOCUMENTACAO.md                  Documentação técnica atual
-  historico/tarefas.md             Material didático histórico
-  historico/ref-js.md              Referência didática histórica
 vercel.json                        Headers de segurança (CSP, nosniff, Referrer-Policy)
 ```
 

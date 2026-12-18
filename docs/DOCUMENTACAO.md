@@ -81,13 +81,10 @@ supabase/
   functions/chat/contexto.ts
 docs/
   DOCUMENTACAO.md
-  historico/tarefas.md
-  historico/ref-js.md
 vercel.json
 ```
 
-`docs/historico/tarefas.md` e `docs/historico/ref-js.md` são materiais didáticos históricos. A
-documentação operacional atual é este arquivo.
+A documentação operacional atual é este arquivo.
 
 ## 4. Autenticação
 
