@@ -100,7 +100,12 @@ assets/
   js/auth/login.js                 Fluxo OAuth e redirecionamento
   js/todo/todolist.js              CRUD de tarefas (local ou Supabase)
   js/todo/listas.js                Listas de tarefas (criar, abrir, renomear, excluir)
-  js/ia/ia.js                      Conversas locais/Supabase, streaming e Markdown
+  js/ia/ia.js                      Conversas, mensagens, sidebar e eventos do EstudAI
+  js/ia/estado.js                  Elementos da página e estado compartilhado
+  js/ia/envio.js                   Envio à função chat e leitura do streaming
+  js/ia/markdown.js                Markdown limpo antes de virar HTML
+  js/ia/plano-e-perguntas.js       Leitura dos blocos plano e perguntas
+  js/ia/cartoes.js                 Cartões de plano (vira tarefas) e de perguntas
   js/ia/config.js                  Adaptador público da configuração
   js/treino/treinai.js             Telas do TreinAI
   js/treino/blocos.js              Formato, nota e gravação dos blocos
@@ -109,6 +114,7 @@ ia/
 treinai/
   index.html                       TreinAI — blocos de questões
 tests/                             Testes de ponta a ponta no Chrome
+.github/workflows/testes.yml       Roda npm test em cada push na main e em cada PR
 supabase/
   config.toml
   migrations/0001_init.sql         Schema histórico (perfis/tarefas)
@@ -116,7 +122,14 @@ supabase/
   migrations/0003_remove_legacy.sql Limpeza de checklist/admin/CPF/papéis
   migrations/0004_chat_rate_limit.sql Limite de uso da função chat
   migrations/0005_task_lists.sql   Listas de tarefas por usuário
-  functions/chat/index.ts          Proxy autenticado para IA (Groq/Gemini/OpenRouter)
+  migrations/0006_chat_rate_limit_servidor.sql Só a função mexe no limite
+  functions/chat/index.ts          Atende o pedido: chat, questões e assuntos
+  functions/chat/config.ts         Origens, limites e chaves (variáveis de ambiente)
+  functions/chat/http.ts           CORS, JSON e eventos do streaming
+  functions/chat/limite.ts         Limite de pedidos por hora
+  functions/chat/pedidos.ts        Instrução do EstudAI e corpo de cada pedido
+  functions/chat/leitura.ts        Leitura do streaming, tokens e falhas
+  functions/chat/segmentos.ts      Onde cortar respostas longas
   functions/chat/titulo.ts         Instrução e limpeza do título das conversas
   functions/chat/provedores.ts     Cadeia de modelos gratuitos e fila por limite de uso
   functions/chat/contexto.ts       O que cada provedor recebe da conversa
@@ -139,7 +152,6 @@ Só é necessário quando `window.ORGANIZAAI_AUTH_ENABLED` voltar para `true`.
    - Redirect URLs:
      - `https://organizai-dsant.vercel.app/**`
      - `http://localhost:3000/**`
-     - `http://127.0.0.1:8765/**`
 3. Aplique as migrations:
 
 ```bash
@@ -149,7 +161,7 @@ npx supabase db push
 4. Publique a função de chat e configure o secret:
 
 ```bash
-npx supabase functions deploy chat --project-ref zuucmcmaexwvxypsgfks
+npx supabase functions deploy chat --project-ref zuucmcmaexwvxypsgfks --use-api
 npx supabase secrets set GROQ_API_KEY=... GEMINI_API_KEY=... --project-ref zuucmcmaexwvxypsgfks
 ```
 
@@ -164,7 +176,8 @@ npm test
 ```
 
 Os testes abrem o Chrome instalado na máquina, com a função de IA simulada: não
-gastam cota nem tocam no banco. Cobrem conversa, edição, regeneração, plano,
+gastam cota nem tocam no banco. O GitHub roda os mesmos testes em cada pull
+request. Cobrem conversa, edição, regeneração, plano,
 perguntas, blocos de questões, tarefas, desfazer, tema, contraste, navegação e telas de 320 a
 1280 px. É preciso internet, pois as bibliotecas vêm da CDN. Para usar outro
 navegador Chromium, defina `CHROME_PATH`.
@@ -206,7 +219,7 @@ O site é estático e publicado pela Vercel a partir do GitHub
   `gemini-3.5-flash-lite`, e por fim OpenRouter `:free`.
 - O consumo é reduzido com limite de histórico (`AI_HISTORY_MAX_CHARS`,
   padrão `6000`), saída máxima por segmento (`AI_SEGMENT_MAX_TOKENS`,
-  padrão `1024`, com fallback do legado `AI_MAX_OUTPUT_TOKENS`) e
+  padrão `1024`) e
   `GEMINI_THINKING_LEVEL=low`.
 - No Groq, `openai/gpt-oss-*` usa `reasoning_effort=low` e `qwen/*` desativa o
   raciocínio por padrão para poupar tokens. Ajuste com
@@ -258,11 +271,12 @@ npx supabase secrets set AI_CHAIN="groq:openai/gpt-oss-120b,gemini:gemini-3.8-fl
 
 - Chaves: `GROQ_API_KEY`, `GEMINI_API_KEY` e, opcionalmente,
   `OPENROUTER_API_KEY`.
-- Para forçar um modelo Gemini específico:
-
-```bash
-npx supabase secrets set GEMINI_MODEL=gemini-3.5-flash-lite --project-ref zuucmcmaexwvxypsgfks
-```
+- No OpenRouter, `OPENROUTER_SITE_URL` e `OPENROUTER_APP_NAME` (opcionais)
+  identificam o site no painel deles.
+- Parar a resposta encerra as consultas à IA na hora: a função não continua
+  gerando em segundo plano.
+- Logs: `ai_usage` (chat) e `ai_questions` (TreinAI) trazem o total de tokens
+  e o número de consultas do pedido; `ai_skip` diz por que um modelo foi pulado.
 
 ## Segurança
 
@@ -276,16 +290,18 @@ npx supabase secrets set GEMINI_MODEL=gemini-3.5-flash-lite --project-ref zuucmc
   por vírgula; padrão: produção + localhost). Configure com:
 
 ```bash
-npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,http://localhost:3000,http://127.0.0.1:8765" --project-ref zuucmcmaexwvxypsgfks
+npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,http://localhost:3000" --project-ref zuucmcmaexwvxypsgfks
 ```
 
 - O limite padrão é 20 requisições por hora por IP; em produção, 60 (`CHAT_RATE_LIMIT_MAX` e
-  `CHAT_RATE_LIMIT_WINDOW_SECONDS`). Aplique a migration antes de publicar a
-  função:
+  `CHAT_RATE_LIMIT_WINDOW_SECONDS`). Só a função registra pedidos, com a chave
+  de serviço (`SUPABASE_SERVICE_ROLE_KEY`, que o Supabase já fornece); a
+  migration 0006 tira essa permissão do navegador. Aplique as migrations antes
+  de publicar a função:
 
 ```bash
 npx supabase db push
-npx supabase functions deploy chat --project-ref zuucmcmaexwvxypsgfks
+npx supabase functions deploy chat --project-ref zuucmcmaexwvxypsgfks --use-api
 ```
 
 - `vercel.json` adiciona CSP, `X-Content-Type-Options`, `Referrer-Policy` e

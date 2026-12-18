@@ -364,7 +364,7 @@
   <h2>Durante a geração</h2>
   <ul>
     <li>O texto aparece progressivamente, trecho por trecho.</li>
-    <li>O botão de enviar vira um botão de <strong>parar</strong>. Clique para interromper a resposta.</li>
+    <li>O botão de enviar vira um botão de <strong>parar</strong>. Clique para interromper a resposta: a IA para de gerar na mesma hora, sem gastar cota à toa.</li>
     <li>Respostas muito longas são divididas em segmentos e continuadas automaticamente.</li>
     <li>Cada segmento vira uma mensagem separada do assistente.</li>
   </ul>
@@ -702,13 +702,12 @@ fração: a/b</div>
       <tr><td>Site URL de produção</td><td class="mono">https://organizai-dsant.vercel.app</td></tr>
       <tr><td>Redirect de produção</td><td class="mono">https://organizai-dsant.vercel.app/**</td></tr>
       <tr><td>Redirect local</td><td class="mono">http://localhost:3000/**</td></tr>
-      <tr><td>Redirect local alternativo</td><td class="mono">http://127.0.0.1:8765/**</td></tr>
     </tbody>
   </table>
   <h2>Comandos de publicação</h2>
   <pre><code>npx supabase db push
 
-npx supabase functions deploy chat --project-ref &lt;PROJECT_REF&gt;
+npx supabase functions deploy chat --project-ref &lt;PROJECT_REF&gt; --use-api
 
 npx supabase secrets set GROQ_API_KEY=... GEMINI_API_KEY=... --project-ref &lt;PROJECT_REF&gt;
 
@@ -720,8 +719,7 @@ npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,htt
   </p>
   <pre><code>npx supabase secrets set AI_CHAIN="groq:openai/gpt-oss-120b,gemini:gemini-3.8-flash" --project-ref &lt;PROJECT_REF&gt;</code></pre>
   <p>
-    Para forçar um modelo Gemini específico sem trocar toda a cadeia, use
-    <span class="mono">GEMINI_MODEL</span>. No OpenRouter, só são aceitos modelos gratuitos
+    No OpenRouter, só são aceitos modelos gratuitos
     (<span class="mono">openrouter/free</span> ou terminados em <span class="mono">:free</span>).
   </p>
   <div class="callout danger">
