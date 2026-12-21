@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect x="32" y="32" width="448" height="448" rx="112" fill="#2b3fe0"/>
-  <path d="M150 274 242 358 382 168" fill="none" stroke="#ffe45c" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="23" fill="#2b3fe0"/>
+  <g transform="translate(24.8 20) scale(.6) matrix(1 0 -.1405 1 7 0)">
+    <path fill-rule="evenodd" d="M15 0h69v18H22v15h40v17H22v10h62v40H19A19 19 0 0 1 0 81V15A15 15 0 0 1 15 0zM24 68a12 12 0 0 0 0 24h60V68z" fill="#fff"/>
+  </g>
 </svg>

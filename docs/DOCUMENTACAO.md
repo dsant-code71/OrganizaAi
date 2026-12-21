@@ -25,6 +25,13 @@ padrão. No modo atual (visitante), tarefas, conversas e blocos ficam no
 `localStorage` do navegador. O projeto não utiliza mais checklist, gestão de usuários, papéis,
 CPF ou auditoria. O login por e-mail/senha foi removido.
 
+### Logo
+
+O E é um livro inclinado e o "AI" fica em um grifo no mesmo ângulo. O desenho está no HTML das páginas e o estilo na classe `.logo`, em `assets/css/app.css`.
+
+- O grifo e as folhas seguem a cor dos detalhes escolhida pela pessoa; os ícones em `assets/img/` ficam sempre azuis.
+- As folhas aparecem só em tamanho grande: tela de entrada e ícone do celular. Na barra lateral e no ícone da aba, a haste fica lisa.
+
 ## 2. Stack
 
 | Camada | Tecnologia |

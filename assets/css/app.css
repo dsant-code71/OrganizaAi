@@ -44,6 +44,53 @@
     color: var(--accent-contrast);
 }
 
+/* Logo: o E é um livro e o "AI" fica no grifo. As medidas em em acompanham o tamanho da letra. */
+
+.logo {
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.logo svg {
+    display: inline-block;
+    width: 0.588em;
+    height: 0.7em;
+    margin: 0 0.035em 0 0.049em;
+    overflow: visible;
+    fill: currentColor;
+    vertical-align: baseline;
+}
+
+/* Folhas do livro: só na logo grande, porque em tamanho pequeno viram um borrão */
+.logo .logo-folhas {
+    fill: var(--accent);
+    opacity: 0.49;
+}
+
+[data-theme="dark"] .logo .logo-folhas {
+    opacity: 1;
+}
+
+.logo-grifo {
+    position: relative;
+    z-index: 0;
+    display: inline-block;
+    margin-left: 0.033em;
+    padding: 0 0.257em 0 0.137em;
+    color: var(--accent-contrast);
+}
+
+.logo-grifo::before {
+    content: "";
+    position: absolute;
+    inset: 0.02em 0;
+    z-index: -1;
+    background: var(--accent);
+    clip-path: polygon(10.4% 0, 100% 0, 89.6% 100%, 0 100%);
+}
+
 /* Campo de escrita em pílula: mensagem no ExplicAI, nova tarefa no OrganizAI */
 
 .campo-pilula {
@@ -126,10 +173,7 @@
     flex: none;
     margin: 0;
     padding: 0 8px;
-    font-size: 1.375rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.2;
+    font-size: 2.5rem;
 }
 
 .troca {
