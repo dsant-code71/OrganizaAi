@@ -112,3 +112,14 @@ test('texto de tarefa não vira HTML', async () => {
   assert.equal(await t.pagina.evaluate(() => window.invadiu), undefined);
   await t.fechar();
 });
+
+test('lista vazia convida a organizar, com a palavra grifada', async () => {
+  const t = await abrir('/organizai');
+  const p = t.pagina;
+  await p.locator('#tituloTarefas .marca-texto', { hasText: 'organizar' }).waitFor();
+  assert.equal(await p.locator('#tituloTarefas').innerText(), 'Como vamos nos organizar hoje?');
+  await p.fill('#tarefaInput', 'Ler');
+  await p.press('#tarefaInput', 'Enter');
+  await p.locator('#tituloTarefas', { hasText: 'Falta 1 tarefa' }).waitFor();
+  await t.fechar();
+});
