@@ -60,6 +60,11 @@ assets/
   js/todo/todolist.js
   js/todo/listas.js
   js/ia/ia.js
+  js/ia/estado.js
+  js/ia/envio.js
+  js/ia/markdown.js
+  js/ia/plano-e-perguntas.js
+  js/ia/cartoes.js
   js/ia/config.js
   js/treino/treinai.js
   js/treino/blocos.js
@@ -74,20 +79,24 @@ supabase/
   migrations/0003_remove_legacy.sql
   migrations/0004_chat_rate_limit.sql
   migrations/0005_task_lists.sql
+  migrations/0006_chat_rate_limit_servidor.sql
   functions/chat/index.ts
+  functions/chat/config.ts
+  functions/chat/http.ts
+  functions/chat/limite.ts
+  functions/chat/pedidos.ts
+  functions/chat/leitura.ts
+  functions/chat/segmentos.ts
   functions/chat/titulo.ts
   functions/chat/questoes.ts
   functions/chat/provedores.ts
   functions/chat/contexto.ts
 docs/
   DOCUMENTACAO.md
-  historico/tarefas.md
-  historico/ref-js.md
 vercel.json
 ```
 
-`docs/historico/tarefas.md` e `docs/historico/ref-js.md` são materiais didáticos históricos. A
-documentação operacional atual é este arquivo.
+A documentação operacional atual é este arquivo.
 
 ## 4. Autenticação
 
@@ -223,7 +232,8 @@ Schema histórico com perfis, tarefas, checklist, máquinas, auditoria e papéis
 - Cria `chat_rate_limits`, com RLS habilitado e sem policies diretas.
 - Cria `registrar_chat_request(chave, limite, janela_segundos)` como
   `security definer`, com `search_path = public` e contagem atômica por janela.
-- Revoga `execute` de `public` e concede apenas a `anon` e `authenticated`.
+- Revoga `execute` de `public` e concede a `anon` e `authenticated` (trocado pela
+  0006).
 
 ### `0005_task_lists.sql`
 
@@ -232,7 +242,16 @@ Schema histórico com perfis, tarefas, checklist, máquinas, auditoria e papéis
   composta com `user_id` impede usar a lista de outra pessoa, e excluir a lista
   apaga as tarefas dela.
 - Só é necessária no modo autenticado. Sem ela, o OrganizAI funciona com uma
-  lista só e esconde **Nova lista**.
+  lista só e esconde **Nova lista**. Ainda não foi aplicada em produção.
+
+### `0006_chat_rate_limit_servidor.sql`
+
+- `registrar_chat_request` passa a ser executada só por `service_role`: a função
+  `chat` chama o contador com a chave de serviço, e o navegador não consegue
+  mais mexer no limite de outra pessoa.
+- Em produção, foi aplicada à mão, fora do histórico de migrations, porque a 0005
+  fica para quando o login for ligado. Nesse dia, `npx supabase db push` aplica
+  a 0005 e repete a 0006, o que não muda nada.
 
 Em bancos novos, o schema legado é criado por `0001` e removido por `0003`.
 Em bancos existentes, `0003` aplica a limpeza.
@@ -267,16 +286,18 @@ Em bancos existentes, `0003` aplica a limpeza.
 ### 9.2 EstudAI
 
 - `ia/index.html`: login (modo auth) ou interface direta (modo visitante).
-- `assets/js/ia/ia.js`: conversas locais ou Supabase, mensagens, streaming e Markdown
-  sanitizado. A sidebar filtra por título (e por conteúdo no modo visitante),
+- `assets/js/ia/ia.js`: conversas locais ou Supabase, mensagens, sidebar e eventos.
+  `envio.js` fala com a função e lê o streaming, `markdown.js` limpa o Markdown,
+  `plano-e-perguntas.js` lê os blocos e `cartoes.js` monta os cartões. A sidebar filtra por título (e por conteúdo no modo visitante),
   agrupa por "Hoje"/"Últimos 7 dias"/"Mais antigas" e mantém conversas fixadas
   em `organizaai.estudai.fixadas.v1`. Cada mensagem oferece copiar; respostas
   podem ser regeneradas e mensagens enviadas podem ser editadas e reenviadas.
   No modo autenticado, editar apaga o sufixo da mensagem e a reinsere (`messages`
   não tem política de UPDATE); regenerar apaga a última resposta e pede
   `retry: true`. Enviar durante o streaming aborta a requisição via
-  `AbortController`.
-- `supabase/functions/chat/index.ts`: valida a sessão no modo autenticado ou
+  `AbortController`, e a função para de consultar a IA na mesma hora.
+- `supabase/functions/chat/index.ts` (com `config.ts`, `http.ts`, `limite.ts`,
+  `pedidos.ts`, `leitura.ts` e `segmentos.ts`): valida a sessão no modo autenticado ou
   aceita `guest: true` sem banco; percorre a cadeia de IA (Groq, Gemini e
   OpenRouter), tenta o próximo provedor em `429`/`5xx`/timeout e devolve
   streaming. O histórico é limitado por caracteres e a saída por
@@ -306,12 +327,10 @@ Em bancos existentes, `0003` aplica a limpeza.
   `truncated` e `[DONE]` guiam o frontend; cada segmento vira uma mensagem
   `assistant` separada. Limites de segurança: `AI_TOTAL_OUTPUT_TOKENS`
   (padrão `8192`), `AI_MAX_SEGMENTS` (padrão `8`) e
-  `AI_CONTINUATION_DEADLINE_MS` (padrão `120000`). O legado
-  `AI_MAX_OUTPUT_TOKENS` ainda é respeitado como fallback de
-  `AI_SEGMENT_MAX_TOKENS`.
+  `AI_CONTINUATION_DEADLINE_MS` (padrão `120000`).
 - Integração EstudAI → OrganizAI: pedidos de guia/plano/cronograma de
   estudos fazem a IA anexar um bloco ```plano com JSON de tópicos. O
-  `assets/js/ia/ia.js` extrai o bloco (`extrairPlanos`), renderiza um card interativo
+  `assets/js/ia/plano-e-perguntas.js` extrai o bloco (`extrairBlocos`), e `cartoes.js` renderiza um card interativo
   (checkbox por tópico, prioridade alta/média/baixa/nenhuma) e cria as
   tarefas na lista do OrganizAI: insert na tabela `tasks` (modo
   autenticado) ou escrita na chave `organizaai.tarefas.visitante.v1` do
@@ -328,7 +347,7 @@ Em bancos existentes, `0003` aplica a limpeza.
   Cada pergunta traz alternativas em quantidade flexível e `corretas`
   obrigatório com índice(s) válido(s) (1 índice quando `multipla:false`, 1+
   quando `multipla:true`), garantindo sempre ao menos uma alternativa correta.
-  O `assets/js/ia/ia.js` extrai o bloco no mesmo parser de `plano`, renderiza um card
+  O mesmo parser de `plano` extrai o bloco, e `cartoes.js` renderiza um card
   com checkboxes por alternativa e, ao enviar, corrige localmente comparando
   as marcações com os índices de `corretas`: alternativas corretas ficam em
   verde, erradas em vermelho e o card mostra o resumo de acertos. Em seguida,
@@ -365,7 +384,8 @@ Em bancos existentes, `0003` aplica a limpeza.
 - Revisão do conteúdo: cada lote passa por uma segunda consulta, que confere o
   enunciado e resolve as questões sem ver gabarito nem explicação. Só ficam as sem
   defeito e com a mesma resposta. Se a revisão falhar, o lote é descartado. O log
-  `ai_questions` traz pedidas, entregues e recusadas na revisão.
+  `ai_questions` traz pedidas, entregues, recusadas na revisão, se o pedido foi
+  cancelado e o total de tokens e consultas. `ai_usage` faz o mesmo para o chat.
 - Quando um modelo é pulado, o log `ai_skip` traz provedor, modelo, motivo
   (`sem-cota`, `erro`, `demorou`, `sem-conexao`, `vazio` ou `queda`), status e a
   mensagem do provedor, sem a chave.
@@ -415,13 +435,14 @@ npx supabase functions serve chat --env-file ./supabase/.env.local
 
 `npm test` roda os testes de `tests/` no Chrome instalado, com o servidor local e
 a função `chat` simulada (`tests/apoio.js`). `tests/funcao.js` carrega a função
-real com a IA e o banco simulados. Rode antes de publicar.
+real com a IA e o banco simulados. Rode antes de publicar. O workflow
+`.github/workflows/testes.yml` roda os mesmos testes em cada pull request.
 
 ## 11. Deploy
 
 No modo visitante, basta publicar o frontend e a função `chat` atualizada:
 
-1. Publique a função com `npx supabase functions deploy chat`.
+1. Publique a função com `npm run functions:deploy` (usa `--use-api`, sem Docker).
 2. Configure `GROQ_API_KEY` e `GEMINI_API_KEY` nos secrets (e
    `OPENROUTER_API_KEY` se usar o fallback).
 3. Faça push para o GitHub; a Vercel publica os arquivos estáticos.
@@ -440,7 +461,8 @@ Ao reativar a autenticação, aplique também as migrations com
   `mode: "questoes"` faz até nove (a conferência do assunto e quatro voltas de geração e revisão). Risco residual: o endpoint continua anônimo.
 - `ALLOWED_ORIGINS` define as origens aceitas; sem ele, valem produção e
   localhost. `CHAT_RATE_LIMIT_MAX` (20 no código, 60 em produção) e `CHAT_RATE_LIMIT_WINDOW_SECONDS`
-  (3600) controlam a cota via `0004_chat_rate_limit.sql`.
+  (3600) controlam a cota via `0004_chat_rate_limit.sql`; pela 0006, só a função
+  (`service_role`) registra pedidos.
 - `vercel.json` aplica CSP, `nosniff`, `Referrer-Policy` e `X-Frame-Options`.
 - Rotacione tokens e chaves expostos.
 - Revise as Redirect URLs ao trocar de domínio.

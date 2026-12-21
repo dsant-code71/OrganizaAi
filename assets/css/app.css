@@ -39,9 +39,9 @@
 .marca-texto {
     margin: 0 0.02em;
     padding: 0 0.14em;
-    background: linear-gradient(var(--marca), var(--marca)) 0 62% / 100% 72% no-repeat;
+    background: linear-gradient(var(--accent), var(--accent)) 0 62% / 100% 72% no-repeat;
     border-radius: 3px;
-    color: var(--marca-contraste);
+    color: var(--accent-contrast);
 }
 
 /* Campo de escrita em pílula: mensagem no EstudAI, nova tarefa no OrganizAI */
@@ -152,8 +152,8 @@
 }
 
 .troca a[aria-current] {
-    background: var(--marca);
-    color: var(--marca-contraste);
+    background: var(--accent);
+    color: var(--accent-contrast);
     font-weight: 700;
 }
 
@@ -600,8 +600,8 @@
     }
 
     .barra-nav :is([aria-current], [aria-expanded="true"]) .barra-nav-icone {
-        background: var(--marca);
-        color: var(--marca-contraste);
+        background: var(--accent);
+        color: var(--accent-contrast);
     }
 
     /* Com as conversas abertas, só "Conversas" fica marcada */

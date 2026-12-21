@@ -6,3 +6,8 @@ supabase/.temp/
 supabase/.branches/
 .DS_Store
 Thumbs.db
+
+# Configuração local do Claude Code e relatórios avulsos fora do repositório
+.claude/
+docs/relatorio-analise-contexto.html
+docs/Relatorio_Analise_Contexto.pdf

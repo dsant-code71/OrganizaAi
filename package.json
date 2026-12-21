@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node scripts/dev-server.js",
     "supabase": "supabase",
-    "functions:deploy": "supabase functions deploy chat --project-ref zuucmcmaexwvxypsgfks",
+    "functions:deploy": "supabase functions deploy chat --project-ref zuucmcmaexwvxypsgfks --use-api",
     "db:push": "supabase db push",
     "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
   },

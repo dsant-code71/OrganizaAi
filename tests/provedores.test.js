@@ -13,7 +13,7 @@ before(carregarFuncao);
 after(descarregarFuncao);
 
 beforeEach(async () => {
-  Object.assign(ia, { pedidos: [], enderecos: [], respostas: [], liberado: true, lembrarLimites: false });
+  Object.assign(ia, { pedidos: [], enderecos: [], respostas: [], clientes: [], liberado: true, lembrarLimites: false });
   ia.ambiente = { ...original, GEMINI_API_KEY: 'x', OPENROUTER_API_KEY: 'x', AI_CHAIN: CADEIA };
   (await importar('provedores.ts')).descansos.clear();
 });
@@ -115,6 +115,60 @@ test('cada modelo pulado deixa o motivo nos logs, sem chave nem conversa', async
   ]);
   assert.equal(registros[0].detail, 'Chave *** inválida');
   assert.equal(registros[1].detail, 'You exceeded your quota');
+});
+
+test('parar a resposta encerra a consulta à IA, sem castigar o provedor', async (t) => {
+  const avisos = t.mock.method(console, 'warn', () => {});
+  let encerrada = false;
+  ia.respostas = [new Response(new ReadableStream({
+    start(controle) {
+      controle.enqueue(codificar(pedaco('Primeira frase. Segunda frase, que segue sem terminar')));
+    },
+    cancel() {
+      encerrada = true;
+    },
+  }))];
+
+  const resposta = await ia.responder(new Request('http://funcao.test', {
+    method: 'POST',
+    headers: { Origin: ORIGEM },
+    body: JSON.stringify({ guest: true, history: [], content: 'Explique.' }),
+  }));
+  const leitor = resposta.body.getReader();
+  let recebido = '';
+  while (!recebido.includes('Primeira frase.')) {
+    recebido += new TextDecoder().decode((await leitor.read()).value);
+  }
+  await leitor.cancel();
+  await new Promise((pronto) => setTimeout(pronto, 50));
+
+  assert.ok(encerrada, 'a conexão com a IA ficou aberta');
+  assert.equal(ia.enderecos.length, 1);
+  assert.equal((await importar('provedores.ts')).descansos.size, 0);
+  assert.equal(avisos.mock.callCount(), 0);
+});
+
+test('o limite por hora usa a chave de serviço, que o navegador não tem', async () => {
+  ia.respostas = ['Certo.'];
+  assert.equal((await conversar()).texto, 'Certo.');
+  assert.deepEqual(ia.clientes, ['servico']);
+
+  delete ia.ambiente.SUPABASE_SERVICE_ROLE_KEY;
+  assert.equal((await conversar()).status, 500);
+  assert.deepEqual(ia.enderecos.length, 1);
+});
+
+test('o log soma os tokens de todas as partes da resposta', async (t) => {
+  const registros = t.mock.method(console, 'log', () => {});
+  const comUso = (texto, prompt, saida) => fluxo(dado({
+    choices: [{ delta: { content: texto }, finish_reason: 'stop' }],
+    usage: { prompt_tokens: prompt, completion_tokens: saida, total_tokens: prompt + saida },
+  }));
+  ia.respostas = [comUso('Parte um.\n\n[[CONTINUE]]', 10, 5), comUso('Parte dois.', 20, 7)];
+
+  assert.equal((await conversar()).texto, 'Parte um.\n\nParte dois.');
+  const uso = registros.mock.calls.map((c) => JSON.parse(c.arguments[0])).find((r) => r.event === 'ai_usage');
+  assert.deepEqual([uso.calls, uso.promptTokens, uso.completionTokens, uso.totalTokens], [2, 30, 12, 42]);
 });
 
 test('queda no meio: o próximo continua sem repetir nem perder a pergunta', async () => {

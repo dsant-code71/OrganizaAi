@@ -1,0 +1,5 @@
+# Todos os arquivos de texto ficam com fim de linha LF no repositório, em qualquer sistema.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+*.pdf binary

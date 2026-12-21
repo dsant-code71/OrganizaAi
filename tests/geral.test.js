@@ -107,6 +107,23 @@ test('cores de destaque mantêm contraste nos dois temas', async () => {
   await t.fechar();
 });
 
+test('marca-texto e módulo atual seguem a cor dos detalhes', async () => {
+  const t = await abrir('/ia/');
+  for (const cor of [null, '#c2255c']) {
+    const [esperada, modulo, marca] = await t.pagina.evaluate((c) => {
+      window.OrganizaTema.aplicarCor(c);
+      const amostra = document.body.appendChild(document.createElement('i'));
+      amostra.style.background = 'var(--accent)';
+      return [getComputedStyle(amostra).backgroundColor,
+        getComputedStyle(document.querySelector('.troca [aria-current]')).backgroundColor,
+        getComputedStyle(document.querySelector('.marca-texto')).backgroundImage];
+    }, cor);
+    assert.equal(modulo, esperada);
+    assert.ok(marca.includes(esperada), marca);
+  }
+  await t.fechar();
+});
+
 test('raiz leva ao EstudAI', async () => {
   const t = await abrir('/');
   assert.equal(t.pagina.url(), `${BASE}/ia/`);
