@@ -151,9 +151,9 @@ Só é necessário quando `window.ORGANIZAAI_AUTH_ENABLED` voltar para `true`.
      `https://zuucmcmaexwvxypsgfks.supabase.co/auth/v1/callback`
    - Informe Client ID e Client Secret.
 2. Configure Authentication → URL Configuration:
-   - Site URL de produção: `https://organizai-dsant.vercel.app`
+   - Site URL de produção: `https://plataforma-estudai.vercel.app`
    - Redirect URLs:
-     - `https://organizai-dsant.vercel.app/**`
+     - `https://plataforma-estudai.vercel.app/**`
      - `http://localhost:3000/**`
 3. Aplique as migrations:
 
@@ -293,7 +293,7 @@ npx supabase secrets set AI_CHAIN="groq:openai/gpt-oss-120b,gemini:gemini-3.8-fl
   por vírgula; padrão: produção + localhost). Configure com:
 
 ```bash
-npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,http://localhost:3000" --project-ref zuucmcmaexwvxypsgfks
+npx supabase secrets set ALLOWED_ORIGINS="https://plataforma-estudai.vercel.app,http://localhost:3000" --project-ref zuucmcmaexwvxypsgfks
 ```
 
 - O limite padrão é 20 requisições por hora por IP; em produção, 60 (`CHAT_RATE_LIMIT_MAX` e

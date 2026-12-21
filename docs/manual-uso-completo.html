@@ -234,7 +234,7 @@
       <tr><td>ExplicAI direto</td><td class="mono">/ia/</td><td>Abre o chat</td></tr>
       <tr><td>OrganizAI direto</td><td class="mono">/organizai</td><td>Abre a lista de tarefas</td></tr>
       <tr><td>TreinAI direto</td><td class="mono">/treinai</td><td>Abre os blocos de questões</td></tr>
-      <tr><td>Produção</td><td class="mono">https://organizai-dsant.vercel.app</td><td>Abre o ExplicAI</td></tr>
+      <tr><td>Produção</td><td class="mono">https://plataforma-estudai.vercel.app</td><td>Abre o ExplicAI</td></tr>
     </tbody>
   </table>
   <div class="callout warn">
@@ -699,8 +699,8 @@ fração: a/b</div>
     <thead><tr><th>Uso</th><th>URL</th></tr></thead>
     <tbody>
       <tr><td>Callback no Google</td><td class="mono">https://&lt;PROJECT_REF&gt;.supabase.co/auth/v1/callback</td></tr>
-      <tr><td>Site URL de produção</td><td class="mono">https://organizai-dsant.vercel.app</td></tr>
-      <tr><td>Redirect de produção</td><td class="mono">https://organizai-dsant.vercel.app/**</td></tr>
+      <tr><td>Site URL de produção</td><td class="mono">https://plataforma-estudai.vercel.app</td></tr>
+      <tr><td>Redirect de produção</td><td class="mono">https://plataforma-estudai.vercel.app/**</td></tr>
       <tr><td>Redirect local</td><td class="mono">http://localhost:3000/**</td></tr>
     </tbody>
   </table>
@@ -711,7 +711,7 @@ npx supabase functions deploy chat --project-ref &lt;PROJECT_REF&gt; --use-api
 
 npx supabase secrets set GROQ_API_KEY=... GEMINI_API_KEY=... --project-ref &lt;PROJECT_REF&gt;
 
-npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,http://localhost:3000" --project-ref &lt;PROJECT_REF&gt;</code></pre>
+npx supabase secrets set ALLOWED_ORIGINS="https://plataforma-estudai.vercel.app,http://localhost:3000" --project-ref &lt;PROJECT_REF&gt;</code></pre>
   <h2>Cadeia de modelos</h2>
   <p>
     A cadeia padrão tenta Groq, depois Gemini e por fim OpenRouter, sempre com modelos gratuitos.

@@ -3,7 +3,7 @@
 import { type Candidate, DEFAULT_CHAIN, parseChain, type Provider } from "./provedores.ts";
 
 export const DEFAULT_ALLOWED_ORIGINS = [
-  "https://organizai-dsant.vercel.app",
+  "https://plataforma-estudai.vercel.app",
   "http://localhost:3000",
   "http://127.0.0.1:3000",
 ];
