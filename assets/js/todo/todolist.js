@@ -179,15 +179,23 @@ function atualizarContador() {
     var pendentes = total - concluidas;
     var titulo = 'Faltam ' + pendentes + ' tarefas';
 
-    if (total === 0) {
-        titulo = 'Nenhuma tarefa ainda';
-    } else if (pendentes === 0) {
+    if (pendentes === 0) {
         titulo = 'Tudo feito';
     } else if (pendentes === 1) {
         titulo = 'Falta 1 tarefa';
     }
 
-    document.getElementById('tituloTarefas').textContent = titulo;
+    var cabecalho = document.getElementById('tituloTarefas');
+
+    if (total === 0) {
+        var grifo = document.createElement('span');
+        grifo.className = 'marca-texto';
+        grifo.textContent = 'organizar';
+        cabecalho.replaceChildren('Como vamos nos ', grifo, ' hoje?');
+    } else {
+        cabecalho.textContent = titulo;
+    }
+
     document.getElementById('count').textContent = total === 0
         ? ''
         : concluidas + ' de ' + total + ' concluídas';
