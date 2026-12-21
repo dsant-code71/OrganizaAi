@@ -40,7 +40,7 @@
     gap: 18px;
     max-width: var(--coluna);
     margin: 0 auto;
-    padding: 8px var(--margem) 16px;
+    padding: var(--inicio) var(--margem) 16px;
 }
 
 .messages:empty {
@@ -585,17 +585,16 @@
 .empty-state {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 24px;
+    gap: 32px;
     max-width: var(--coluna);
     min-height: 100%;
     margin: 0 auto;
-    padding: 28px var(--margem) 12px;
+    padding: var(--inicio) var(--margem) 12px;
 }
 
 .empty-state h2 {
     margin: 0 0 14px;
-    font-size: 2.75rem;
+    font-size: var(--titulo);
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.06;
@@ -605,10 +604,6 @@
 .empty-state p {
     margin: 0;
     color: var(--text-muted);
-}
-
-.suggestions {
-    margin-top: auto;
 }
 
 .suggestion {
@@ -653,6 +648,7 @@
 }
 
 .empty-state .empty-hint {
+    margin-top: auto;
     font-size: 0.875rem;
 }
 
@@ -764,7 +760,7 @@
         justify-content: flex-end;
         gap: 2px;
         height: auto;
-        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px var(--margem);
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 var(--margem);
     }
 
     .chat-header .so-celular {
@@ -777,10 +773,6 @@
 }
 
 @media (max-width: 360px) {
-    .empty-state h2 {
-        font-size: 2.25rem;
-    }
-
     /* Sem espaço para título e prioridade lado a lado */
     .plano-item {
         flex-wrap: wrap;
@@ -807,16 +799,14 @@
 @media (max-height: 520px) and (orientation: landscape) {
     .chat-header {
         padding-top: env(safe-area-inset-top);
-        padding-bottom: 0;
     }
 
     .empty-state {
-        padding-top: 4px;
+        gap: 16px;
     }
 
     .empty-state h2 {
         margin-bottom: 4px;
-        font-size: 1.75rem;
     }
 
     .composer {

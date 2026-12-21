@@ -57,18 +57,23 @@
     max-width: 768px;
     min-height: 100%;
     margin: 0 auto;
-    padding: 28px 24px 24px;
+    padding: var(--inicio) 24px 24px;
 }
 
 /* Resumo */
 
 .todo-resumo h1 {
     margin: 0;
-    font-size: 2.5rem;
+    font-size: var(--titulo);
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.06;
     text-wrap: balance;
+}
+
+/* Sem tarefas não há barra de progresso: o título ganha o respiro de um campo */
+.is-vazia .todo-resumo {
+    margin-bottom: 10px;
 }
 
 .todo-progresso {
@@ -437,7 +442,7 @@
     .todo-coluna {
         gap: 14px;
         max-width: none;
-        padding: 14px max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+        padding: var(--inicio) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
     }
 
     .todo-barra {
@@ -476,10 +481,6 @@
 }
 
 @media (max-width: 360px) {
-    .todo-resumo h1 {
-        font-size: 2.125rem;
-    }
-
     #divFiltros button {
         padding: 0 12px;
     }
@@ -492,17 +493,12 @@
 
     .todo-coluna {
         gap: 8px;
-        padding-top: 0;
     }
 
     .todo-resumo {
         display: flex;
         align-items: center;
         gap: 24px;
-    }
-
-    .todo-resumo h1 {
-        font-size: 1.5rem;
     }
 
     .todo-progresso {

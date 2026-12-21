@@ -87,6 +87,37 @@ for (const rota of ['/ia/', '/organizai', '/treinai']) {
   });
 }
 
+// A primeira linha de cada tela, vazia ou com conteúdo, começa na mesma altura.
+for (const [aparelho, viewport, alturaEsperada] of [
+  ['computador', { width: 1280, height: 800 }, 52],
+  ['monitor grande', { width: 1920, height: 1080 }, 52],
+  ['celular', { width: 390, height: 844 }, 68],
+]) {
+  test(`módulos começam na mesma altura (${aparelho})`, async () => {
+    const dados = { ...dadosAntigos(), [CHAVES.blocos]: blocosDeTeste() };
+    const celular = aparelho === 'celular';
+    const medir = async (rota, seletor, conteudo, nome) => {
+      const t = await abrir(rota, { celular, contexto: { viewport }, ...(conteudo && { dados }) });
+      const p = t.pagina;
+      if (nome) {
+        if (celular) await p.locator('.barra-nav button').first().click();
+        await p.locator('.conversation-item', { hasText: nome }).click();
+        await p.locator('.conversation-item.is-active', { hasText: nome }).waitFor({ state: 'attached' });
+      }
+      const alvo = p.locator(seletor).first();
+      await alvo.waitFor();
+      const medida = await alvo.evaluate((el) => [Math.round(el.getBoundingClientRect().top), getComputedStyle(el).fontSize]);
+      await t.fechar();
+      return medida;
+    };
+    const vazias = [await medir('/ia/', '#emptyState h2'), await medir('/organizai', '#tituloTarefas'), await medir('/treinai', '.gerar h1')];
+    assert.deepEqual(vazias, vazias.map(() => [alturaEsperada, celular ? '36px' : '40px']));
+    const cheias = [await medir('/ia/', '.msg', true, 'Roma antiga'), await medir('/organizai', '#tituloTarefas', true),
+      await medir('/treinai', '.coluna:not(.gerar) > *', true, 'Em andamento'), await medir('/treinai', '.coluna:not(.gerar) h1', true, 'Terminado')];
+    assert.deepEqual(cheias.map(([topo]) => topo), cheias.map(() => alturaEsperada));
+  });
+}
+
 test('cores de destaque mantêm contraste nos dois temas', async () => {
   const t = await abrir('/ia/');
   const baixos = await t.pagina.evaluate(() => {
