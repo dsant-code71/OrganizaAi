@@ -27,8 +27,6 @@
     --accent-strong: #2031b8;
     --accent-contrast: #ffffff;
     --accent-text: #2b3fe0;
-    --marca: #ffe45c;
-    --marca-contraste: #14151f;
     --danger: #b3261e;
     --danger-soft: #fdf0ef;
     --success: #1d6b40;
@@ -97,8 +95,8 @@ body {
 }
 
 ::selection {
-    background: var(--marca);
-    color: var(--marca-contraste);
+    background: var(--accent);
+    color: var(--accent-contrast);
 }
 
 a {
