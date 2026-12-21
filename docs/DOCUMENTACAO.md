@@ -289,8 +289,9 @@ Em bancos existentes, `0003` aplica a limpeza.
 - `assets/js/auth/auth.js`: valida a sessão e monta conta e preferências.
 - `assets/js/core/theme.js`: tema claro/escuro e cor dos detalhes persistidos em
   `localStorage` (`organizaai-tema` e `organizaai-cor-destaque`). A cor de
-  destaque aceita paleta de presets ou seletor livre e recalcula o tom, o
-  texto sobre ele e o contraste (mínimo de 4,5) ao trocar entre claro e escuro.
+  destaque aceita paleta de presets ou seletor livre e é a mesma no claro e no
+  escuro. Só o texto e o contorno de foco (`--accent-text`) mudam de tom, para
+  manter o contraste mínimo de 4,5 com o fundo.
   A paleta fica em variáveis no início de `assets/css/base.css`.
 
 ### 9.2 ExplicAI

@@ -70,6 +70,7 @@
 }
 
 [data-theme="dark"] .logo .logo-folhas {
+    fill: var(--accent-text);
     opacity: 1;
 }
 

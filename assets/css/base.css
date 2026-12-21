@@ -51,9 +51,6 @@
     --border: #383a4e;
     --text: #f1f1f7;
     --text-muted: #a9abc0;
-    --accent: #a1b0fc;
-    --accent-strong: #8b9cf7;
-    --accent-contrast: #14151d;
     --accent-text: #a1b0fc;
     --danger: #ff9d91;
     --danger-soft: rgba(255, 157, 145, 0.12);
@@ -124,7 +121,7 @@ svg {
 }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
 }
 

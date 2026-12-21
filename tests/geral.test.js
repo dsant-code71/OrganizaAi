@@ -107,6 +107,20 @@ test('cores de destaque mantêm contraste nos dois temas', async () => {
   await t.fechar();
 });
 
+test('a cor dos detalhes é a mesma no tema claro e no escuro', async () => {
+  const t = await abrir('/ia/');
+  for (const cor of [null, '#0369a1', '#16a34a', '#ffff00']) {
+    const [claro, escuro] = await t.pagina.evaluate((c) => ['light', 'dark'].map((tema) => {
+      window.OrganizaTema.aplicar(tema);
+      window.OrganizaTema.aplicarCor(c);
+      const estilo = getComputedStyle(document.documentElement);
+      return ['--accent', '--accent-strong', '--accent-contrast'].map((nome) => estilo.getPropertyValue(nome).trim());
+    }), cor);
+    assert.deepEqual(escuro, claro);
+  }
+  await t.fechar();
+});
+
 test('marca-texto e módulo atual seguem a cor dos detalhes', async () => {
   const t = await abrir('/ia/');
   for (const cor of [null, '#c2255c']) {
