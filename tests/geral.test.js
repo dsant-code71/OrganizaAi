@@ -63,17 +63,29 @@ test('menu da conversa aparece inteiro em tela baixa', async () => {
   await t.fechar();
 });
 
-test('renomear a conversa pelo topo', async () => {
+test('renomear a conversa pela barra lateral', async () => {
   const t = await abrir('/ia/', { dados: dadosAntigos() });
   const p = t.pagina;
   await p.locator('.conversation-item', { hasText: 'Fotossíntese' }).click();
-  await p.click('#editTitleBtn');
+  await p.locator('.conversation-item.is-active').locator('..').locator('.conversation-options').click();
+  await p.locator('.conversation-menu-item:visible', { hasText: 'Editar título' }).click();
   await p.fill('.conversation-edit-input', 'Plantas');
   await p.press('.conversation-edit-input', 'Enter');
   await p.locator('#chatTitle', { hasText: 'Plantas' }).waitFor();
   assert.equal((await t.ler(CHAVES.conversas)).find((c) => c.id === 'c-fotos').title, 'Plantas');
   await t.fechar();
 });
+
+for (const rota of ['/ia/', '/organizai', '/treinai']) {
+  test(`o nome do que está aberto não aparece no topo em ${rota}`, async () => {
+    for (const celular of [false, true]) {
+      const t = await abrir(rota, { celular, dados: dadosAntigos() });
+      const nome = await t.pagina.locator('#chatTitle, #nomeLista, #nome').boundingBox();
+      assert.ok(nome.width <= 1 && nome.height <= 1);
+      await t.fechar();
+    }
+  });
+}
 
 test('cores de destaque mantêm contraste nos dois temas', async () => {
   const t = await abrir('/ia/');

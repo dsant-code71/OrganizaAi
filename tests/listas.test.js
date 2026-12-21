@@ -17,6 +17,13 @@ async function criarLista(p, nome) {
   await p.locator('#nomeLista', { hasText: nome }).waitFor();
 }
 
+async function renomearAberta(p, nome, tecla = 'Enter') {
+  await p.locator('.conversation-item.is-active').locator('..').locator('.conversation-options').click();
+  await p.getByRole('button', { name: 'Renomear', exact: true }).click();
+  await p.fill('.conversation-edit-input', nome);
+  await p.press('.conversation-edit-input', tecla);
+}
+
 async function adicionar(p, texto) {
   await p.fill('#tarefaInput', texto);
   await p.press('#tarefaInput', 'Enter');
@@ -83,21 +90,15 @@ test('renomear e excluir lista', async () => {
   await t.fechar();
 });
 
-test('lápis ao lado do título renomeia a lista aberta', async () => {
+test('menu renomeia a lista aberta', async () => {
   const t = await abrir('/organizai', { dados: dadosAntigos() });
   const p = t.pagina;
-  const editar = async (nome, tecla) => {
-    await p.click('#editarListaBtn');
-    await p.fill('#tituloLista input', nome);
-    await p.press('#tituloLista input', tecla);
-  };
   await criarLista(p, 'Casa');
-  await editar('Nada', 'Escape');
+  await renomearAberta(p, 'Nada', 'Escape');
   assert.equal(await p.locator('#nomeLista').innerText(), 'Casa');
-  await editar('Apartamento', 'Enter');
+  await renomearAberta(p, 'Apartamento');
   await p.locator('#nomeLista', { hasText: 'Apartamento' }).waitFor();
   assert.deepEqual((await t.ler(CHAVES.listas)).map((x) => x.nome), ['Apartamento']);
-  assert.equal(await p.locator('#editarListaBtn').isVisible(), true);
   assert.deepEqual(t.erros, []);
   await t.fechar();
 });
@@ -111,9 +112,7 @@ test('Minhas tarefas pode ser renomeada e excluída', async () => {
     await p.locator('.conversation-menu-confirm').waitFor();
     await p.getByRole('button', { name: 'Excluir' }).click();
   };
-  await p.click('#editarListaBtn');
-  await p.fill('#tituloLista input', 'Estudos');
-  await p.press('#tituloLista input', 'Enter');
+  await renomearAberta(p, 'Estudos');
   await p.locator('#nomeLista', { hasText: 'Estudos' }).waitFor();
   await p.reload();
   await p.locator('#nomeLista', { hasText: 'Estudos' }).waitFor();
@@ -202,7 +201,8 @@ test('plano do ExplicAI vira uma lista com o título da conversa', async () => {
     await p.locator('#sendBtn[title="Enviar mensagem"]').waitFor();
   };
   const renomearConversa = async (nome) => {
-    await p.click('#editTitleBtn');
+    await p.locator('.conversation-item.is-active').locator('..').locator('.conversation-options').click();
+    await p.locator('.conversation-menu-item:visible', { hasText: 'Editar título' }).click();
     await p.locator('.conversation-edit-input').fill(nome);
     await p.locator('.conversation-edit-input').press('Enter');
     await p.locator('#chatTitle', { hasText: nome }).waitFor();

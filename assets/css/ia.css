@@ -16,40 +16,12 @@
 /* Topo */
 
 .chat-header {
-    display: flex;
     flex: none;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 60px;
-    padding: 8px var(--margem);
-}
-
-.chat-header h1 {
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    font-size: 1.0625rem;
-    font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.chat-header .conversation-edit-input {
-    flex: 0 1 420px;
+    height: 24px;
 }
 
 .chat-header .so-celular {
     display: none;
-}
-
-#editTitleBtn .lucide {
-    width: 18px;
-    height: 18px;
-}
-
-#editTitleBtn {
-    color: var(--text-muted);
 }
 
 /* Mensagens */
@@ -788,23 +760,15 @@
     }
 
     .chat-header {
-        justify-content: flex-start;
+        display: flex;
+        justify-content: flex-end;
         gap: 2px;
-        min-height: 0;
+        height: auto;
         padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px var(--margem);
-    }
-
-    .chat-header h1 {
-        flex: 1;
-        font-size: 1.125rem;
     }
 
     .chat-header .so-celular {
         display: inline-flex;
-    }
-
-    #editTitleBtn {
-        display: none;
     }
 
     .composer {
