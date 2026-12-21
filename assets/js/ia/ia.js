@@ -518,7 +518,7 @@ function mostrarConfirmacaoExclusao(menu, conversation) {
   excluir.focus();
 }
 
-function iniciarEdicaoTitulo(alvo, conversation, aoTerminar = null) {
+function iniciarEdicaoTitulo(alvo, conversation) {
   const input = document.createElement("input");
   input.type = "text";
   input.className = "conversation-edit-input";
@@ -533,7 +533,6 @@ function iniciarEdicaoTitulo(alvo, conversation, aoTerminar = null) {
       return;
     }
     finalizado = true;
-    aoTerminar?.(input);
 
     if (salvar) {
       const novo = input.value.trim();
@@ -589,7 +588,6 @@ function grupoDaConversa(conversation) {
 
 function renderConversations() {
   fecharMenuConversa();
-  el.editTitleBtn.hidden = !state.currentId;
   el.conversationsList.replaceChildren();
 
   const termo = normalizarBusca(state.filtroConversa);
@@ -1594,18 +1592,6 @@ function bindEvents() {
   };
   el.newConversationBtn.addEventListener("click", abrirNovaConversa);
   el.newConversationTop.addEventListener("click", abrirNovaConversa);
-
-  el.editTitleBtn.addEventListener("click", () => {
-    const conversation = state.conversations.find((item) => item.id === state.currentId);
-    if (!conversation) {
-      return;
-    }
-    el.editTitleBtn.hidden = true;
-    iniciarEdicaoTitulo(el.chatTitle, conversation, (input) => {
-      input.replaceWith(el.chatTitle);
-      el.editTitleBtn.hidden = false;
-    });
-  });
 
   el.conversationSearch?.addEventListener("input", () => {
     state.filtroConversa = el.conversationSearch.value;

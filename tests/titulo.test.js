@@ -125,7 +125,7 @@ test('conversa sem título usa a primeira mensagem', async () => {
   assert.ok(ia.pedidos[1].messages[1].content.includes(ENEM));
 });
 
-test('título que chega antes da resposta aparece no topo e na lista', async () => {
+test('título que chega antes da resposta aparece na lista', async () => {
   const t = await abrir('/ia/', {
     respostas: [[{ title: 'Cronograma ENEM 2027' }, { segment_start: 0 }, { delta: 'Plano.' }, { segment_end: 0, continue: false }]],
   });

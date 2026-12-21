@@ -346,12 +346,8 @@ test('renomear e excluir blocos', async () => {
   const t = await abrir('/treinai', { dados: { [CHAVES.blocos]: blocosDeTeste() } });
   const p = t.pagina;
   await p.locator('.conversation-item', { hasText: 'Em andamento' }).click();
-  await p.click('#lapis');
-  await p.fill('.conversation-edit-input', 'Pelo topo');
-  await p.press('.conversation-edit-input', 'Enter');
-  await p.locator('#nome', { hasText: 'Pelo topo' }).waitFor();
 
-  for (const [de, para] of [['Terminado', 'Outro'], ['Pelo topo', 'Pela lista']]) {
+  for (const [de, para] of [['Terminado', 'Outro'], ['Em andamento', 'Pela lista']]) {
     await p.getByRole('button', { name: `Opções do bloco ${de}` }).click();
     await p.getByRole('button', { name: 'Renomear', exact: true }).click();
     await p.fill('#campoNome', para);
@@ -380,9 +376,10 @@ test('tarefas de revisão vão para uma lista com o nome do bloco', async () => 
   await p.locator('.conversation-item', { hasText: 'Terminado' }).click();
   await p.getByRole('button', { name: 'Criar tarefas de revisão' }).click();
   await p.getByRole('link', { name: 'Ver tarefas' }).waitFor();
-  await p.click('#lapis');
-  await p.fill('.conversation-edit-input', 'Guerra Fria');
-  await p.press('.conversation-edit-input', 'Enter');
+  await p.getByRole('button', { name: 'Opções do bloco Terminado' }).click();
+  await p.getByRole('button', { name: 'Renomear', exact: true }).click();
+  await p.fill('#campoNome', 'Guerra Fria');
+  await p.press('#campoNome', 'Enter');
   await p.locator('#nome', { hasText: 'Guerra Fria' }).waitFor();
   await p.getByRole('link', { name: 'Ver tarefas' }).click();
   await p.locator('#nomeLista', { hasText: 'Guerra Fria' }).waitFor();

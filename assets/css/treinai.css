@@ -9,40 +9,12 @@
 }
 
 .topo {
-    display: flex;
     flex: none;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 60px;
-    padding: 8px 24px;
-}
-
-.topo p {
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    font-size: 1.0625rem;
-    font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.topo .conversation-edit-input {
-    flex: 0 1 420px;
+    height: 24px;
 }
 
 .topo .so-celular {
     display: none;
-}
-
-#lapis {
-    color: var(--text-muted);
-}
-
-#lapis .lucide {
-    width: 18px;
-    height: 18px;
 }
 
 .situacao {
@@ -69,12 +41,12 @@
     max-width: 768px;
     min-height: 100%;
     margin: 0 auto;
-    padding: 28px 24px 24px;
+    padding: var(--inicio) 24px 24px;
 }
 
 .coluna h1 {
     margin: 0;
-    font-size: 2.5rem;
+    font-size: var(--titulo);
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.08;
@@ -106,7 +78,7 @@
 }
 
 .coluna .resumo {
-    margin-top: 8px;
+    margin-top: 14px;
 }
 
 .coluna .notice {
@@ -116,9 +88,7 @@
 /* Gerar */
 
 .gerar {
-    justify-content: center;
-    gap: 26px;
-    padding-bottom: 60px;
+    gap: 28px;
 }
 
 fieldset {
@@ -286,7 +256,7 @@ legend,
 /* Gerando */
 
 .gerando {
-    justify-content: center;
+    gap: 14px;
     align-items: flex-start;
 }
 
@@ -653,36 +623,27 @@ legend,
 
 @media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
     .topo {
-        justify-content: flex-start;
-        min-height: 0;
+        display: flex;
+        justify-content: flex-end;
+        height: auto;
         padding: max(8px, env(safe-area-inset-top)) 8px 0 20px;
-    }
-
-    .topo p {
-        flex: 1;
-        font-size: 1.125rem;
     }
 
     .topo .so-celular {
         display: block;
     }
 
-    #lapis {
-        display: none;
-    }
-
     .coluna {
         gap: 18px;
-        padding: 16px 20px 20px;
-    }
-
-    .coluna h1 {
-        font-size: 2.125rem;
+        padding: var(--inicio) 20px 20px;
     }
 
     .gerar {
-        justify-content: flex-start;
         gap: 18px;
+    }
+
+    .gerar h1 {
+        margin-bottom: 10px;
     }
 
     .gerar .botao {
@@ -729,5 +690,11 @@ legend,
 
     .aviso {
         bottom: calc(var(--altura-nav) + 80px);
+    }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .topo {
+        padding-top: env(safe-area-inset-top);
     }
 }

@@ -1,8 +1,12 @@
 /* Estrutura compartilhada por ExplicAI e OrganizAI: barra lateral no computador
    e barra inferior no celular. O ponto de troca é o mesmo usado em ia.js. */
 
+/* Todo módulo começa na mesma altura (--inicio) e com o mesmo título (--titulo) */
+
 .app {
     --altura-nav: 0px;
+    --inicio: 28px;
+    --titulo: 2.5rem;
     display: flex;
     height: 100vh;
     height: 100dvh;
@@ -553,6 +557,8 @@
 @media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
     .app {
         --altura-nav: 68px;
+        --inicio: 16px;
+        --titulo: 2.25rem;
         position: relative;
         flex-direction: column;
     }
@@ -683,6 +689,8 @@
 @media (max-height: 520px) and (orientation: landscape) {
     .app {
         --altura-nav: 46px;
+        --inicio: 4px;
+        --titulo: 1.5rem;
     }
 
     .barra-nav :is(a, button) {

@@ -15,7 +15,6 @@ export const el = {
   navEstudar: document.getElementById("navEstudar"),
   headerThemeSlot: document.getElementById("headerThemeSlot"),
   newConversationTop: document.getElementById("newConversationTop"),
-  editTitleBtn: document.getElementById("editTitleBtn"),
   conversationsList: document.getElementById("conversationsList"),
   newConversationBtn: document.getElementById("newConversationBtn"),
   conversationSearch: document.getElementById("conversationSearch"),

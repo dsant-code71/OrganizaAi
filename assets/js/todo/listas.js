@@ -140,7 +140,6 @@
         }
 
         el.nova.hidden = !temListas;
-        el.editar.hidden = !temListas;
         garantirAberta();
         desenhar();
     }
@@ -386,7 +385,7 @@
             } else if (evento.key === 'Escape') {
                 evento.stopPropagation();
                 encerrar(false);
-                (linha === el.titulo ? el.editar : el.nova).focus();
+                el.nova.focus();
             }
         });
         campo.addEventListener('blur', function () {
@@ -450,7 +449,6 @@
         menuAberto = null;
         el.lista.replaceChildren.apply(el.lista, visiveis().map(criarLinha));
         el.nome.textContent = aberta().nome;
-        el.titulo.replaceChildren(el.nome, el.editar);
         atualizarContagens();
     }
 
@@ -499,9 +497,7 @@
             sidebar: document.getElementById('sidebar'),
             principal: document.querySelector('.todo-main'),
             lista: document.getElementById('listasTarefas'),
-            titulo: document.getElementById('tituloLista'),
             nome: document.getElementById('nomeLista'),
-            editar: document.getElementById('editarListaBtn'),
             nova: document.getElementById('novaListaBtn'),
             alternar: document.getElementById('listasToggle')
         };
@@ -514,14 +510,6 @@
             el.lista.prepend(linha);
             el.lista.scrollTop = 0;
             pedirNome(linha, '', criar, 'Não foi possível criar a lista.');
-        });
-
-        el.editar.addEventListener('click', function () {
-            var lista = aberta();
-
-            pedirNome(el.titulo, lista.nome, function (nome) {
-                return renomear(lista.id, nome);
-            }, 'Não foi possível renomear a lista.');
         });
 
         el.alternar.addEventListener('click', function () {

@@ -353,7 +353,6 @@ function desenhar(trocouTela = false) {
 
   desenharBlocos();
   $("#nome").textContent = atual ? atual.nome : "Novo bloco";
-  $("#lapis").hidden = !atual;
   rolagem.innerHTML = htmlTela(abertas);
   rodape.hidden = !atual || atual.fim || Boolean(geracao);
   rodape.innerHTML = rodape.hidden ? "" : rodapeResponder(atual);
@@ -700,24 +699,6 @@ const ACOES = {
   },
 };
 
-function renomearPeloTopo() {
-  const nome = $("#nome");
-  const bloco = atual;
-  const campo = document.createElement("input");
-  campo.className = "conversation-edit-input";
-  campo.maxLength = TAMANHO_NOME;
-  campo.value = bloco.nome;
-  campo.autocomplete = "off";
-  campo.setAttribute("aria-label", "Nome do bloco");
-  nome.replaceWith(campo);
-  $("#lapis").hidden = true;
-  ligarCampo(campo, (novo) => {
-    void renomear(bloco, novo);
-    campo.replaceWith(nome);
-    desenhar();
-  });
-}
-
 function aoDigitar({ target: campo }) {
   if (campo.name === "alternativa") {
     confirmar = false;
@@ -748,7 +729,6 @@ function ligarEventos() {
     abrir(null);
     $("#assunto").focus();
   });
-  $("#lapis").addEventListener("click", renomearPeloTopo);
   $("#abrirBlocos").addEventListener("click", () => mostrarBlocos(!telaBlocosAberta()));
   $("#navTreinar").addEventListener("click", (evento) => {
     evento.preventDefault();
