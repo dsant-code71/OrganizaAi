@@ -124,7 +124,7 @@ test('marca-texto e módulo atual seguem a cor dos detalhes', async () => {
   await t.fechar();
 });
 
-test('raiz leva ao EstudAI', async () => {
+test('raiz leva ao ExplicAI', async () => {
   const t = await abrir('/');
   assert.equal(t.pagina.url(), `${BASE}/ia/`);
   await t.fechar();

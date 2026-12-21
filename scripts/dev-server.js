@@ -165,7 +165,7 @@ function responder(req, res) {
 }
 
 http.createServer(responder).listen(PORT, HOST, () => {
-  console.log('Servidor de desenvolvimento do OrganizAI');
+  console.log('Servidor de desenvolvimento do EstudAI');
   console.log(`  http://localhost:${PORT}/  -> redireciona para /ia/`);
   console.log(`  http://localhost:${PORT}/ia/`);
   console.log(`  http://localhost:${PORT}/organizai  -> /index.html`);

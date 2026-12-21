@@ -1,12 +1,15 @@
-# OrganizAI + EstudAI + TreinAI
+# EstudAI
 
-Aplicação web estática com três módulos:
+Plataforma web de estudos, estática, com três módulos:
 
-- **OrganizAI**: lista de tarefas local no modo visitante ou por usuário no Supabase.
-- **EstudAI**: assistente de estudos com IA — **plataforma principal**.
+- **ExplicAI**: chat que explica conteúdos com IA — entrada principal.
 - **TreinAI**: blocos de questões geradas por IA, para responder, corrigir e refazer.
+- **OrganizAI**: lista de tarefas local no modo visitante ou por usuário no Supabase.
 
-A URL raiz (`/`) redireciona para o EstudAI. O OrganizAI continua disponível em
+O repositório, o projeto no Supabase e as chaves do `localStorage` mantêm os nomes
+antigos (`organizaai`, `estudai`): trocar as chaves apagaria os dados de quem já usa.
+
+A URL raiz (`/`) redireciona para o ExplicAI. O OrganizAI continua disponível em
 `/index.html` e no alias `/organizai`; o TreinAI fica em `/treinai`. A barra
 lateral (computador) e a barra inferior (celular) alternam entre os módulos.
 
@@ -29,7 +32,7 @@ Com `false`:
 - Tarefas ficam em `organizaai.tarefas.visitante.v1` no `localStorage`.
 - As listas criadas ficam em `organizaai.listas.visitante.v1`; a lista aberta, em
   `organizaai.lista-atual.v1`.
-- EstudAI abre direto e as conversas ficam em
+- ExplicAI abre direto e as conversas ficam em
   `organizaai.estudai.visitante.v1` no `localStorage`.
 - TreinAI abre direto e os blocos ficam em `organizaai.treinai.visitante.v1`.
 - A cor dos detalhes é escolhida no círculo colorido ao lado do botão de tema
@@ -39,17 +42,17 @@ Com `false`:
 
 ### Atalhos e organização
 
-- EstudAI: busque conversas por título (e por conteúdo no modo visitante), fixe
+- ExplicAI: busque conversas por título (e por conteúdo no modo visitante), fixe
   conversas no topo e navegue pelo menu de opções com as setas do teclado.
-- EstudAI: a IA dá título à conversa pelo assunto da primeira mensagem, sem
+- ExplicAI: a IA dá título à conversa pelo assunto da primeira mensagem, sem
   copiá-la. Um título escrito por você nunca é trocado.
-- EstudAI: cada resposta tem copiar/regenerar; mensagens enviadas podem ser
+- ExplicAI: cada resposta tem copiar/regenerar; mensagens enviadas podem ser
   editadas e reenviadas. Durante a geração, o botão de enviar vira parar. Em telas
   de toque, `Enter` quebra linha e só o botão envia.
 - TreinAI: escolha assunto, quantidade e nível. As últimas conversas
   de estudo do chat aparecem como sugestão; assunto que não é de estudo é recusado. Dá para parar no meio e continuar depois.
 - TreinAI: no resultado, refaça só as erradas, crie tarefas de revisão (em uma
-  lista com o nome do bloco), peça explicação no EstudAI ou tire da nota uma
+  lista com o nome do bloco), peça explicação no ExplicAI ou tire da nota uma
   questão com problema.
 - OrganizAI: crie listas em **Nova lista** e alterne entre elas na barra lateral
   (no celular, em **Listas**). Todas podem ser renomeadas e excluídas. Cada conversa cujo plano
@@ -95,12 +98,12 @@ assets/
   js/core/supabase-config.js       Cria o cliente Supabase
   js/core/icons.js                 Ícones Lucide
   js/core/theme.js                 Tema claro/escuro e cor dos detalhes
-  js/core/tarefas.js               Cria listas e tarefas a partir do EstudAI e do TreinAI
+  js/core/tarefas.js               Cria listas e tarefas a partir do ExplicAI e do TreinAI
   js/auth/auth.js                  Sessão, perfil, conta e logout
   js/auth/login.js                 Fluxo OAuth e redirecionamento
   js/todo/todolist.js              CRUD de tarefas (local ou Supabase)
   js/todo/listas.js                Listas de tarefas (criar, abrir, renomear, excluir)
-  js/ia/ia.js                      Conversas, mensagens, sidebar e eventos do EstudAI
+  js/ia/ia.js                      Conversas, mensagens, sidebar e eventos do ExplicAI
   js/ia/estado.js                  Elementos da página e estado compartilhado
   js/ia/envio.js                   Envio à função chat e leitura do streaming
   js/ia/markdown.js                Markdown limpo antes de virar HTML
@@ -110,7 +113,7 @@ assets/
   js/treino/treinai.js             Telas do TreinAI
   js/treino/blocos.js              Formato, nota e gravação dos blocos
 ia/
-  index.html                       EstudAI — login + chat
+  index.html                       ExplicAI — login + chat
 treinai/
   index.html                       TreinAI — blocos de questões
 tests/                             Testes de ponta a ponta no Chrome
@@ -127,7 +130,7 @@ supabase/
   functions/chat/config.ts         Origens, limites e chaves (variáveis de ambiente)
   functions/chat/http.ts           CORS, JSON e eventos do streaming
   functions/chat/limite.ts         Limite de pedidos por hora
-  functions/chat/pedidos.ts        Instrução do EstudAI e corpo de cada pedido
+  functions/chat/pedidos.ts        Instrução do ExplicAI e corpo de cada pedido
   functions/chat/leitura.ts        Leitura do streaming, tokens e falhas
   functions/chat/segmentos.ts      Onde cortar respostas longas
   functions/chat/titulo.ts         Instrução e limpeza do título das conversas
@@ -191,11 +194,11 @@ npm run dev
 O comando inicia um servidor Node sem dependências em `http://localhost:3000`
 que lê o `vercel.json` e replica as regras de produção:
 
-- `/` responde `307` com `Location: /ia/` (EstudAI é a entrada principal);
+- `/` responde `307` com `Location: /ia/` (ExplicAI é a entrada principal);
 - `/organizai` é reescrito para `/index.html`;
 - os headers de segurança do `vercel.json` também são aplicados.
 
-Abra `http://localhost:3000` — você será levado ao EstudAI. Para abrir o
+Abra `http://localhost:3000` — você será levado ao ExplicAI. Para abrir o
 OrganizAI diretamente, use `http://localhost:3000/organizai`. A URL usada no
 login precisa estar nas Redirect URLs do Supabase somente quando a
 autenticação estiver ativa.
@@ -243,7 +246,7 @@ O site é estático e publicado pela Vercel a partir do GitHub
   autenticado; `localStorage` no modo visitante).
 - Quando o aluno pede um guia, plano, cronograma ou roteiro de estudos, a IA
   escreve o guia em Markdown e anexa ao final um bloco ```plano com JSON
-  (`{"versao":1,"tarefas":[{"titulo","prioridade"}]}`). O EstudAI renderiza
+  (`{"versao":1,"tarefas":[{"titulo","prioridade"}]}`). O ExplicAI renderiza
   esse bloco como um card interativo (tópicos, prioridades e seleção) que
   cria as tarefas na lista do OrganizAI — direto no `tasks` via Supabase no
   modo autenticado, ou na mesma chave de `localStorage` do modo visitante.
@@ -251,7 +254,7 @@ O site é estático e publicado pela Vercel a partir do GitHub
   ```perguntas com JSON
   (`{"versao":1,"perguntas":[{"enunciado","alternativas","corretas","multipla"}]}`),
   com alternativas em quantidade flexível e `corretas` obrigatório (índices
-  válidos, sempre com ao menos uma alternativa correta). O EstudAI renderiza
+  válidos, sempre com ao menos uma alternativa correta). O ExplicAI renderiza
   checkboxes por alternativa, corrige localmente usando os índices de
   `corretas` após o envio e manda as respostas para a IA explicar acertos e
   erros. O gabarito nunca aparece fora do bloco JSON.

@@ -1,18 +1,21 @@
-# OrganizAI — Documentação Técnica
+# EstudAI — Documentação Técnica
 
 ## 1. Visão geral
 
-O OrganizAI é uma aplicação web estática com três módulos:
+O EstudAI é uma plataforma web de estudos, estática, com três módulos:
 
-- **OrganizAI**: lista de tarefas local no modo visitante ou privada por usuário no Supabase.
-- **EstudAI**: chat de estudos com histórico de conversas e respostas em streaming — plataforma principal.
+- **ExplicAI**: chat de estudos com histórico de conversas e respostas em streaming — entrada principal.
 - **TreinAI**: blocos de questões geradas por IA, com correção e novas tentativas.
+- **OrganizAI**: lista de tarefas local no modo visitante ou privada por usuário no Supabase.
 
-A URL raiz (`/`) redireciona para o EstudAI via `vercel.json`. O OrganizAI
+Repositório, projeto no Supabase e chaves do `localStorage` mantêm os nomes antigos
+(`organizaai`, `estudai`); trocar as chaves apagaria os dados de quem já usa.
+
+A URL raiz (`/`) redireciona para o ExplicAI via `vercel.json`. O OrganizAI
 continua em `/index.html`, com o alias `/organizai`, e o TreinAI fica em
 `/treinai`. No computador, a barra lateral alterna entre os módulos; no celular,
 a barra inferior tem Estudar, Treinar, Tarefas e, primeiro, Conversas (no
-EstudAI), Blocos (no TreinAI) ou Listas (no OrganizAI). O item atual leva
+ExplicAI), Blocos (no TreinAI) ou Listas (no OrganizAI). O item atual leva
 `aria-current="page"`. A estrutura das duas
 fica em `assets/css/app.css`, e a troca ocorre em `max-width: 820px` ou com o
 celular deitado (mesmo valor de `TELA_COMPACTA` em `ia.js`, `listas.js` e `treinai.js`).
@@ -115,7 +118,7 @@ window.ORGANIZAAI_AUTH_ENABLED = false;
 ### 4.1 Fluxo
 
 1. O usuário acessa `index.html` ou `ia/index.html` sem sessão.
-2. O frontend redireciona para `login.html` ou exibe a tela de login do EstudAI.
+2. O frontend redireciona para `login.html` ou exibe a tela de login do ExplicAI.
 3. O botão Google chama `supabase.auth.signInWithOAuth`.
 4. O Supabase redireciona para o Google e retorna para a URL configurada.
 5. O trigger `on_auth_user_created` cria o registro em `profiles`.
@@ -133,7 +136,7 @@ window.ORGANIZAAI_AUTH_ENABLED = false;
 - `assets/js/app-config.js`: flag de autenticação, URL/key do Supabase e base URL.
 - `login.html` e `assets/js/auth/login.js`: entrada Google e retorno do OAuth.
 - `assets/js/auth/auth.js`: sessão, perfil, conta e logout.
-- `ia/index.html` e `assets/js/ia/ia.js`: login/sessão ou modo visitante do EstudAI.
+- `ia/index.html` e `assets/js/ia/ia.js`: login/sessão ou modo visitante do ExplicAI.
 
 ## 5. Modelo de dados
 
@@ -283,7 +286,7 @@ Em bancos existentes, `0003` aplica a limpeza.
   texto sobre ele e o contraste (mínimo de 4,5) ao trocar entre claro e escuro.
   A paleta fica em variáveis no início de `assets/css/base.css`.
 
-### 9.2 EstudAI
+### 9.2 ExplicAI
 
 - `ia/index.html`: login (modo auth) ou interface direta (modo visitante).
 - `assets/js/ia/ia.js`: conversas locais ou Supabase, mensagens, sidebar e eventos.
@@ -328,7 +331,7 @@ Em bancos existentes, `0003` aplica a limpeza.
   `assistant` separada. Limites de segurança: `AI_TOTAL_OUTPUT_TOKENS`
   (padrão `8192`), `AI_MAX_SEGMENTS` (padrão `8`) e
   `AI_CONTINUATION_DEADLINE_MS` (padrão `120000`).
-- Integração EstudAI → OrganizAI: pedidos de guia/plano/cronograma de
+- Integração ExplicAI → OrganizAI: pedidos de guia/plano/cronograma de
   estudos fazem a IA anexar um bloco ```plano com JSON de tópicos. O
   `assets/js/ia/plano-e-perguntas.js` extrai o bloco (`extrairBlocos`), e `cartoes.js` renderiza um card interativo
   (checkbox por tópico, prioridade alta/média/baixa/nenhuma) e cria as
@@ -400,9 +403,9 @@ Em bancos existentes, `0003` aplica a limpeza.
   `content`, um por linha, e recebe `{"estudo":[true,false,null]}`. O resultado fica
   em `organizaai.treinai.assuntos.v1`, e só títulos novos são consultados. Se a
   consulta falhar, o título não é sugerido.
-- Ligações: os três últimos títulos de estudo do chat viram sugestão de assunto; "Explicar
-  no EstudAI" deixa a pergunta em `sessionStorage`
-  (`organizaai.estudai.pergunta.v1`), e o EstudAI a envia em uma conversa nova;
+- Ligações: os três últimos títulos de estudo do chat viram sugestão de assunto; "Entender
+  no ExplicAI" deixa a pergunta em `sessionStorage`
+  (`organizaai.estudai.pergunta.v1`), e o ExplicAI a envia em uma conversa nova;
   "Criar tarefas de revisão" usa `assets/js/core/tarefas.js` e cria uma lista com
   o `id` e o nome do bloco.
 
@@ -420,7 +423,7 @@ as mesmas regras da Vercel:
 - `rewrites`: `/organizai` → `/index.html` e `/treinai` → `/treinai/index.html`;
 - `headers`: CSP e headers de segurança idênticos aos de produção.
 
-Abra `http://localhost:3000` — o redirecionamento leva ao EstudAI. O OrganizAI
+Abra `http://localhost:3000` — o redirecionamento leva ao ExplicAI. O OrganizAI
 fica disponível em `http://localhost:3000/organizai`. No modo visitante não é
 necessário configurar Redirect URLs. Para usar outra porta no modo autenticado,
 inclua a URL nas Redirect URLs do Supabase.
@@ -493,11 +496,11 @@ Modo visitante (atual):
 - [ ] Barra lateral (computador) e barra inferior (celular) alternam os módulos.
 - [ ] Tema claro/escuro funciona nas telas.
 - [ ] Cor dos detalhes muda por preset ou seletor livre e persiste ao recarregar.
-- [ ] EstudAI abre direto e lista conversas locais.
+- [ ] ExplicAI abre direto e lista conversas locais.
 - [ ] Chat responde via função `chat` com `guest: true`.
 - [ ] Conversas locais persistem no `localStorage`.
 - [ ] TreinAI gera um bloco, corrige, refaz as erradas e mantém as respostas ao recarregar.
-- [ ] "Explicar no EstudAI" e "Criar tarefas de revisão" funcionam.
+- [ ] "Entender no ExplicAI" e "Criar tarefas de revisão" funcionam.
 
 Modo autenticado (quando reativado):
 
@@ -505,6 +508,6 @@ Modo autenticado (quando reativado):
 - [ ] Login Google cria/recupera o perfil.
 - [ ] Usuário inativo é bloqueado.
 - [ ] OrganizAI carrega e persiste tarefas do usuário no Supabase.
-- [ ] EstudAI lista conversas e envia mensagens autenticadas.
+- [ ] ExplicAI lista conversas e envia mensagens autenticadas.
 - [ ] Logout encerra a sessão.
 - [ ] RLS impede acesso a dados de outro usuário.

@@ -1,4 +1,4 @@
-/* Estrutura compartilhada por EstudAI e OrganizAI: barra lateral no computador
+/* Estrutura compartilhada por ExplicAI e OrganizAI: barra lateral no computador
    e barra inferior no celular. O ponto de troca é o mesmo usado em ia.js. */
 
 .app {
@@ -44,7 +44,7 @@
     color: var(--accent-contrast);
 }
 
-/* Campo de escrita em pílula: mensagem no EstudAI, nova tarefa no OrganizAI */
+/* Campo de escrita em pílula: mensagem no ExplicAI, nova tarefa no OrganizAI */
 
 .campo-pilula {
     display: flex;
@@ -120,6 +120,16 @@
     padding: 18px 12px 12px;
     background: var(--bg);
     border-right: 1px solid var(--border);
+}
+
+.plataforma {
+    flex: none;
+    margin: 0;
+    padding: 0 8px;
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
 }
 
 .troca {
@@ -502,6 +512,7 @@
         flex-direction: column;
     }
 
+    .plataforma,
     .troca {
         display: none;
     }

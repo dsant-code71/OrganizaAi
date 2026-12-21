@@ -1,4 +1,4 @@
-# Instruções do projeto — OrganizAI / EstudAI
+# Instruções do projeto — EstudAI
 
 ## Git
 
@@ -8,7 +8,9 @@
 
 ## Regras já definidas
 
-- EstudAI (`/ia/`) é a entrada principal; `/` redireciona para ele.
+- EstudAI é a plataforma. Os módulos são ExplicAI (chat), TreinAI (questões) e OrganizAI (tarefas).
+- ExplicAI (`/ia/`) é a entrada principal; `/` redireciona para ele.
+- As chaves `organizaai.*` do `localStorage` mantêm os nomes antigos: mudar apagaria os dados de quem já usa.
 - `vercel.json` é a fonte da verdade para redirects, rewrites e headers. Use `npm run dev` localmente — não use `npx serve .`.
 - Modo visitante com `ORGANIZAAI_AUTH_ENABLED = false`; nunca expor secrets ou tokens no frontend/repositório.
 - Matemática nas respostas da IA sem LaTeX: usar `√`, `²`, `³`, `·`, `÷`, `≈`, frações como `a/b`.
