@@ -18,7 +18,7 @@ import {
 } from "./blocos.js";
 
 const CHAVE_CONVERSAS = "organizaai.estudai.visitante.v1";
-// Lida por assets/js/ia/ia.js ao abrir o EstudAI.
+// Lida por assets/js/ia/ia.js ao abrir o ExplicAI.
 const CHAVE_PERGUNTA_PENDENTE = "organizaai.estudai.pergunta.v1";
 const TITULO_PADRAO = "Nova conversa";
 // Guarda quais títulos do chat são de estudo, para não perguntar à IA a cada visita.
@@ -270,7 +270,7 @@ function htmlCorrecao(bloco, indice, aberta) {
       </dl>
       <p class="explicacao">${esc(questao.explicacao)}</p>
       <div class="links">
-        <button type="button" class="ligacao" data-explicar="${indice}">${icone("message-square")}Explicar no EstudAI</button>
+        <button type="button" class="ligacao" data-explicar="${indice}">${icone("message-square")}Entender no ExplicAI</button>
         <button type="button" class="ligacao neutra" data-problema="${indice}">${icone("flag")}${fora ? "Voltar a contar na nota" : "Questão com problema"}</button>
       </div>
     </div>
@@ -357,7 +357,7 @@ function desenhar(trocouTela = false) {
   rolagem.innerHTML = htmlTela(abertas);
   rodape.hidden = !atual || atual.fim || Boolean(geracao);
   rodape.innerHTML = rodape.hidden ? "" : rodapeResponder(atual);
-  // Recarregar a página ou voltar do EstudAI reabre o mesmo bloco.
+  // Recarregar a página ou voltar do ExplicAI reabre o mesmo bloco.
   window.history.replaceState(null, "", window.location.pathname + (atual ? `#bloco=${encodeURIComponent(atual.id)}` : ""));
 
   if (trocouTela) {
@@ -490,7 +490,7 @@ async function gerar() {
   $("#gerar")?.scrollIntoView({ block: "nearest" });
 }
 
-/* ---------------- Ligações com EstudAI e OrganizAI ---------------- */
+/* ---------------- Ligações com ExplicAI e OrganizAI ---------------- */
 
 async function carregarAssuntosDoChat() {
   let titulos = [];
@@ -558,7 +558,7 @@ async function separarAssuntos(titulos) {
   return conhecidos;
 }
 
-function explicarNoEstudAI(bloco, indice) {
+function explicarNoExplicAI(bloco, indice) {
   const questao = bloco.questoes[indice];
   const marcada = bloco.respostas[indice];
   const citar = (i) => `${LETRAS[i]}) ${questao.alternativas[i]}`;
@@ -577,8 +577,8 @@ function explicarNoEstudAI(bloco, indice) {
     window.sessionStorage.setItem(CHAVE_PERGUNTA_PENDENTE, linhas.join("\n").slice(0, 4000));
     window.location.href = "/ia/";
   } catch (erro) {
-    console.error("Não foi possível levar a questão ao EstudAI.", erro);
-    avisar("Não foi possível abrir a questão no EstudAI.");
+    console.error("Não foi possível levar a questão ao ExplicAI.", erro);
+    avisar("Não foi possível abrir a questão no ExplicAI.");
   }
 }
 
@@ -688,7 +688,7 @@ const ACOES = {
     desenhar(true);
   },
   tarefas: (_, botao) => void criarTarefas(atual, botao),
-  explicar: (indice) => explicarNoEstudAI(atual, Number(indice)),
+  explicar: (indice) => explicarNoExplicAI(atual, Number(indice)),
   problema: (indice) => {
     if (!alternarProblema(atual, Number(indice))) {
       avisar("O bloco precisa de pelo menos uma questão na nota.");

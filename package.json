@@ -2,7 +2,7 @@
   "name": "organizaai",
   "version": "1.0.0",
   "private": true,
-  "description": "OrganizAI · lista de tarefas e assistente de estudos (Supabase + IA multi-provedor)",
+  "description": "EstudAI · plataforma de estudos com ExplicAI, TreinAI e OrganizAI (Supabase + IA multi-provedor)",
   "scripts": {
     "dev": "node scripts/dev-server.js",
     "supabase": "supabase",

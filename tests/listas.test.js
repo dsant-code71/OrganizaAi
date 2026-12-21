@@ -190,7 +190,7 @@ test('tarefa de lista inexistente aparece em Minhas tarefas', async () => {
   await t.fechar();
 });
 
-test('plano do EstudAI vira uma lista com o título da conversa', async () => {
+test('plano do ExplicAI vira uma lista com o título da conversa', async () => {
   const comTitulo = (titulo) => [{ title: titulo }, { segment_start: 0 }, { delta: PLANO }, { segment_end: 0, continue: false }];
   const t = await abrir('/organizai', { dados: dadosAntigos(), respostas: [PLANO, comTitulo('Plano de Matemática'), PLANO] });
   const p = t.pagina;
@@ -208,7 +208,7 @@ test('plano do EstudAI vira uma lista com o título da conversa', async () => {
     await p.locator('#chatTitle', { hasText: nome }).waitFor();
   };
   await criarLista(p, 'Casa');
-  await irPara('EstudAI');
+  await irPara('ExplicAI');
 
   // Importada antes de a conversa ter título: o nome chega depois.
   await p.click('#newConversationBtn');
@@ -236,7 +236,7 @@ test('plano do EstudAI vira uma lista com o título da conversa', async () => {
   await p.fill('.conversation-edit-input', 'Minha lista');
   await p.press('.conversation-edit-input', 'Enter');
   await p.locator('#nomeLista', { hasText: 'Minha lista' }).waitFor();
-  await irPara('EstudAI');
+  await irPara('ExplicAI');
   await p.locator('.conversation-item', { hasText: 'Frações' }).click();
   await renomearConversa('Outro título');
   assert.deepEqual((await t.ler(CHAVES.listas)).map((x) => x.nome), ['Casa', 'Minha lista']);

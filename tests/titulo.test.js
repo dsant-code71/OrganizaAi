@@ -66,7 +66,7 @@ test('visitante recebe título, e a resposta usa a instrução de estudos', asyn
   ia.respostas = ['Aqui está o plano.', 'Cronograma de Estudos ENEM 2027'];
   const { titulo } = await perguntar({ content: ENEM });
   assert.equal(titulo, 'Cronograma de Estudos ENEM 2027');
-  assert.match(ia.pedidos[0].messages[0].content, /EstudAI/);
+  assert.match(ia.pedidos[0].messages[0].content, /ExplicAI/);
   assert.match(ia.pedidos[1].messages[0].content, /dá nome a conversas/);
   assert.ok(ia.pedidos[1].messages[1].content.includes(ENEM));
 });

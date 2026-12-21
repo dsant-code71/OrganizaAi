@@ -339,7 +339,7 @@ async function loadConversations() {
       await selectConversation(state.conversations[0].id);
     } else if (!state.conversations.length) {
       state.currentId = null;
-      el.chatTitle.textContent = "EstudAI";
+      el.chatTitle.textContent = "ExplicAI";
       showEmptyState();
     }
     return;
@@ -366,7 +366,7 @@ async function loadConversations() {
     await selectConversation(state.conversations[0].id);
   } else if (!state.conversations.length) {
     state.currentId = null;
-    el.chatTitle.textContent = "EstudAI";
+    el.chatTitle.textContent = "ExplicAI";
     showEmptyState();
   }
 }
@@ -1212,7 +1212,7 @@ function appendTyping() {
 
   const row = document.createElement("div");
   row.className = "msg msg-assistant msg-typing";
-  row.setAttribute("aria-label", "EstudAI está digitando");
+  row.setAttribute("aria-label", "ExplicAI está digitando");
 
   const bubble = document.createElement("div");
   bubble.className = "bubble typing";

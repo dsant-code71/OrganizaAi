@@ -11,9 +11,14 @@
     max-width: 400px;
 }
 
+.auth-card .logo {
+    margin: 0 0 36px;
+    font-size: 3.5rem;
+}
+
 .auth-card h1 {
     margin: 0 0 14px;
-    font-size: 2.75rem;
+    font-size: 2rem;
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.06;

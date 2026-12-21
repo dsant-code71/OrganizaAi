@@ -1,4 +1,4 @@
-// Criação de listas e tarefas do OrganizAI a partir dos outros módulos (EstudAI e TreinAI).
+// Criação de listas e tarefas do OrganizAI a partir dos outros módulos (ExplicAI e TreinAI).
 // conta: null no modo visitante ou { cliente, usuarioId } com login.
 
 // Mesmas chaves usadas por assets/js/todo/todolist.js e assets/js/todo/listas.js.

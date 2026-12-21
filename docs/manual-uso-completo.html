@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8" />
-<title>Manual de Uso Completo — OrganizAI + EstudAI</title>
+<title>Manual de Uso Completo — EstudAI</title>
 <style>
   :root {
     --ink: #102027;
@@ -156,7 +156,7 @@
 
 <section class="cover">
   <span class="kicker">Documento de uso · edição 1.0</span>
-  <h1>OrganizAI + EstudAI + TreinAI</h1>
+  <h1>EstudAI</h1>
   <div class="subtitle">Manual de Uso Completo</div>
   <p class="lead">
     Guia prático para estudantes, visitantes e administradores técnicos. Abrange navegação,
@@ -164,15 +164,15 @@
     local, ativação opcional de login e resolução de problemas.
   </p>
   <div class="badges">
-    <span class="badge">Versão 1.2</span>
-    <span class="badge">17/12/2026</span>
+    <span class="badge">Versão 1.3</span>
+    <span class="badge">21/12/2026</span>
     <span class="badge">Modo padrão: visitante</span>
     <span class="badge">PT-BR</span>
   </div>
   <div class="meta">
     <div class="meta-item"><strong>Publicação</strong> Vercel · arquivos estáticos</div>
     <div class="meta-item"><strong>Backend</strong> Supabase + Edge Function chat</div>
-    <div class="meta-item"><strong>Entrada principal</strong> EstudAI em /ia/</div>
+    <div class="meta-item"><strong>Entrada principal</strong> ExplicAI em /ia/</div>
     <div class="meta-item"><strong>Lista de tarefas</strong> OrganizAI em /organizai</div>
     <div class="meta-item"><strong>Questões</strong> TreinAI em /treinai</div>
     <div class="meta-item"><strong>Local recomendado</strong> npm run dev</div>
@@ -191,8 +191,8 @@
     <div><a href="#m1"><span class="n">01</span> Antes de começar</a></div>
     <div><a href="#m2"><span class="n">02</span> Modo visitante e modo autenticado</a></div>
     <div><a href="#m3"><span class="n">03</span> Interface e navegação</a></div>
-    <div><a href="#m4"><span class="n">04</span> EstudAI: conversas</a></div>
-    <div><a href="#m5"><span class="n">05</span> EstudAI: mensagens e respostas</a></div>
+    <div><a href="#m4"><span class="n">04</span> ExplicAI: conversas</a></div>
+    <div><a href="#m5"><span class="n">05</span> ExplicAI: mensagens e respostas</a></div>
     <div><a href="#m6"><span class="n">06</span> Planos de estudo e tarefas</a></div>
     <div><a href="#m7"><span class="n">07</span> Perguntas e quizzes</a></div>
     <div><a href="#m8"><span class="n">08</span> TreinAI: blocos de questões</a></div>
@@ -216,13 +216,13 @@
   <div class="chapter-no">01 · Introdução</div>
   <h1>Antes de começar</h1>
   <p>
-    O sistema reúne três módulos em uma mesma experiência. O <strong>EstudAI</strong> é o
-    assistente de estudos com IA e a plataforma principal. O <strong>OrganizAI</strong> é a
+    O <strong>EstudAI</strong> é uma plataforma de estudos com três módulos. O <strong>ExplicAI</strong>
+    é o chat que tira dúvidas e explica conteúdos com IA, e a entrada principal. O <strong>OrganizAI</strong> é a
     lista de tarefas usada para transformar planos em ações concretas. O <strong>TreinAI</strong>
     cria blocos de questões para você testar o que aprendeu.
   </p>
   <div class="grid three">
-    <div class="card"><h4>EstudAI</h4><p>Tire dúvidas, peça resumos, exercícios, planos e quizzes. As respostas aparecem em streaming e podem ser copiadas, editadas ou regeneradas.</p></div>
+    <div class="card"><h4>ExplicAI</h4><p>Tire dúvidas, peça resumos, exercícios, planos e quizzes. As respostas aparecem em streaming e podem ser copiadas, editadas ou regeneradas.</p></div>
     <div class="card"><h4>OrganizAI</h4><p>Adicione, priorize, conclua e remova tarefas. Ações destrutivas podem ser desfeitas por alguns segundos.</p></div>
     <div class="card"><h4>TreinAI</h4><p>Gere blocos de questões, responda, corrija e refaça só as erradas. Na barra lateral ou inferior, você alterna entre os três módulos.</p></div>
   </div>
@@ -230,11 +230,11 @@
   <table>
     <thead><tr><th>Ambiente</th><th>Endereço</th><th>Resultado</th></tr></thead>
     <tbody>
-      <tr><td>Local</td><td class="mono">http://localhost:3000/</td><td>Redireciona para o EstudAI</td></tr>
-      <tr><td>EstudAI direto</td><td class="mono">/ia/</td><td>Abre o chat</td></tr>
+      <tr><td>Local</td><td class="mono">http://localhost:3000/</td><td>Redireciona para o ExplicAI</td></tr>
+      <tr><td>ExplicAI direto</td><td class="mono">/ia/</td><td>Abre o chat</td></tr>
       <tr><td>OrganizAI direto</td><td class="mono">/organizai</td><td>Abre a lista de tarefas</td></tr>
       <tr><td>TreinAI direto</td><td class="mono">/treinai</td><td>Abre os blocos de questões</td></tr>
-      <tr><td>Produção</td><td class="mono">https://organizai-dsant.vercel.app</td><td>Abre o EstudAI</td></tr>
+      <tr><td>Produção</td><td class="mono">https://organizai-dsant.vercel.app</td><td>Abre o ExplicAI</td></tr>
     </tbody>
   </table>
   <div class="callout warn">
@@ -293,11 +293,11 @@
   <h1>Interface e navegação</h1>
   <h2>Trocar de módulo</h2>
   <ul>
-    <li>No computador, use <strong>EstudAI</strong>, <strong>TreinAI</strong> e <strong>OrganizAI</strong> no alto da barra lateral. O módulo atual fica na cor dos detalhes.</li>
-    <li>Abaixo, a barra lateral mostra as conversas no EstudAI, os blocos no TreinAI e as listas de tarefas no OrganizAI.</li>
-    <li>No celular, a barra inferior tem <strong>Estudar</strong>, <strong>Treinar</strong> e <strong>Tarefas</strong>. O primeiro botão é <strong>Conversas</strong> no EstudAI, <strong>Blocos</strong> no TreinAI e <strong>Listas</strong> no OrganizAI.</li>
+    <li>No computador, use <strong>ExplicAI</strong>, <strong>TreinAI</strong> e <strong>OrganizAI</strong> no alto da barra lateral. O módulo atual fica na cor dos detalhes.</li>
+    <li>Abaixo, a barra lateral mostra as conversas no ExplicAI, os blocos no TreinAI e as listas de tarefas no OrganizAI.</li>
+    <li>No celular, a barra inferior tem <strong>Estudar</strong>, <strong>Treinar</strong> e <strong>Tarefas</strong>. O primeiro botão é <strong>Conversas</strong> no ExplicAI, <strong>Blocos</strong> no TreinAI e <strong>Listas</strong> no OrganizAI.</li>
   </ul>
-  <h2>Tela do EstudAI</h2>
+  <h2>Tela do ExplicAI</h2>
   <table>
     <thead><tr><th>Área</th><th>O que fazer</th></tr></thead>
     <tbody>
@@ -322,7 +322,7 @@
 </section>
 
 <section class="section" id="m4">
-  <div class="chapter-no">04 · EstudAI</div>
+  <div class="chapter-no">04 · ExplicAI</div>
   <h1>Conversas</h1>
   <h2>Criar uma conversa</h2>
   <ol class="steps">
@@ -359,7 +359,7 @@
 </section>
 
 <section class="section" id="m5">
-  <div class="chapter-no">05 · EstudAI</div>
+  <div class="chapter-no">05 · ExplicAI</div>
   <h1>Mensagens e respostas</h1>
   <h2>Durante a geração</h2>
   <ul>
@@ -402,13 +402,13 @@ fração: a/b</div>
   <h1>Planos de estudo e tarefas</h1>
   <p>
     Quando você pede um guia, plano, cronograma ou roteiro, a IA escreve o guia em Markdown e
-    anexa um bloco estruturado com tópicos acionáveis. O EstudAI transforma esse bloco em um
+    anexa um bloco estruturado com tópicos acionáveis. O ExplicAI transforma esse bloco em um
     card interativo; o JSON não aparece na conversa.
   </p>
   <h2>Como gerar um plano</h2>
   <div class="example">Monte um plano de estudos de 5 dias para revisar funções quadráticas para a prova de sexta, com prioridades.</div>
   <ol class="steps">
-    <li>Envie o pedido ao EstudAI.</li>
+    <li>Envie o pedido ao ExplicAI.</li>
     <li>Aguarde o guia e o card <strong>Plano de estudos</strong>.</li>
     <li>Marque os tópicos que deseja transformar em tarefas.</li>
     <li>Ajuste a prioridade de cada tópico: alta, média, baixa ou nenhuma.</li>
@@ -435,7 +435,7 @@ fração: a/b</div>
   <h1>Perguntas e quizzes</h1>
   <p>
     Pedidos por perguntas, exercícios, quiz ou teste fazem a IA anexar um bloco estruturado com
-    enunciados, alternativas e índices das respostas corretas. O EstudAI renderiza um card de
+    enunciados, alternativas e índices das respostas corretas. O ExplicAI renderiza um card de
     quiz e esconde o gabarito.
   </p>
   <h2>Como gerar um quiz</h2>
@@ -493,7 +493,7 @@ fração: a/b</div>
       <tr><td>Refazer as erradas</td><td>Começa uma tentativa só com as questões que você errou ou deixou em branco</td></tr>
       <tr><td>Refazer o bloco</td><td>Começa uma tentativa com todas as questões</td></tr>
       <tr><td>Criar tarefas de revisão</td><td>Cria no OrganizAI uma lista com o nome do bloco e uma tarefa por tema errado</td></tr>
-      <tr><td>Explicar no EstudAI</td><td>Abre uma conversa nova com a questão, o gabarito e a sua resposta</td></tr>
+      <tr><td>Entender no ExplicAI</td><td>Abre uma conversa nova com a questão, o gabarito e a sua resposta</td></tr>
       <tr><td>Questão com problema</td><td>Tira a questão da nota. Dá para voltar atrás</td></tr>
     </tbody>
   </table>
@@ -510,7 +510,7 @@ fração: a/b</div>
   <h2>Usar várias listas</h2>
   <ul>
     <li><strong>Minhas tarefas</strong> é a lista inicial. Ela guarda as tarefas sem lista, inclusive as antigas.</li>
-    <li>Os planos do EstudAI entram em uma lista com o título da conversa. Se o título mudar, o nome da lista muda junto, a menos que você já tenha renomeado a lista.</li>
+    <li>Os planos do ExplicAI entram em uma lista com o título da conversa. Se o título mudar, o nome da lista muda junto, a menos que você já tenha renomeado a lista.</li>
     <li>Para criar outra, clique em <strong>Nova lista</strong>, digite o nome e pressione <span class="kbd">Enter</span>. No celular, toque em Listas e depois em Nova.</li>
     <li>Clique no nome de uma lista para abri-la. As tarefas novas entram na lista aberta.</li>
     <li>Para renomear a lista aberta no computador, clique no lápis ao lado do título. O menu “...” de cada lista permite renomear ou excluir, inclusive Minhas tarefas. Excluir apaga também as tarefas dela, pede confirmação e não pode ser desfeito.</li>
@@ -565,13 +565,13 @@ fração: a/b</div>
   </ul>
   <h2>Cor de destaque</h2>
   <p>
-    Clique no círculo colorido e escolha uma cor pronta ou uma cor livre. A aplicação ajusta o tom
-    para manter a legibilidade nos dois temas.
+    Clique no círculo colorido e escolha uma cor pronta ou uma cor livre. A cor é a
+    mesma no tema claro e no escuro.
   </p>
   <table>
     <thead><tr><th>Cor</th><th>Descrição</th></tr></thead>
     <tbody>
-      <tr><td>Azul caneta</td><td>Padrão, com tom mais claro no tema escuro</td></tr>
+      <tr><td>Azul caneta</td><td>Padrão</td></tr>
       <tr><td>Azul-petróleo · Roxo · Rosa</td><td>Alternativas próximas do azul</td></tr>
       <tr><td>Vermelho · Laranja</td><td>Tons quentes para destaque forte</td></tr>
       <tr><td>Verde · Turquesa</td><td>Tons frios</td></tr>
@@ -803,7 +803,7 @@ npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,htt
   </ul>
   <h2>Checklist rápido para o dia a dia</h2>
   <ul class="checklist">
-    <li>Abrir o EstudAI e verificar se está no modo esperado.</li>
+    <li>Abrir o ExplicAI e verificar se está no modo esperado.</li>
     <li>Escrever perguntas específicas com o nível de ensino desejado.</li>
     <li>Revisar criticamente respostas de matérias técnicas.</li>
     <li>Usar quiz para verificar compreensão.</li>
@@ -811,11 +811,11 @@ npx supabase secrets set ALLOWED_ORIGINS="https://organizai-dsant.vercel.app,htt
     <li>Concluir tarefas no OrganizAI ao longo da semana.</li>
   </ul>
   <div class="callout ok">
-    <strong>Objetivo do sistema.</strong> O EstudAI ajuda a entender e praticar; o OrganizAI ajuda
+    <strong>Objetivo do EstudAI.</strong> O ExplicAI ajuda a entender; o TreinAI, a praticar; o OrganizAI,
     a executar. Usados juntos, eles fecham o ciclo estudo → avaliação → plano → ação.
   </div>
   <div class="footer-note">
-    Manual atualizado em 16/12/2026 para o novo visual.
+    Manual atualizado em 21/12/2026 com os novos nomes: EstudAI (plataforma) e ExplicAI (chat).
   </div>
 </section>
 

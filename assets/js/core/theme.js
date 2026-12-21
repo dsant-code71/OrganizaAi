@@ -4,7 +4,6 @@
     var CHAVE = 'organizaai-tema';
     var CHAVE_COR = 'organizaai-cor-destaque';
     var COR_PADRAO = '#2b3fe0';
-    var COR_PADRAO_ESCURA = '#a1b0fc';
     var VARIAVEIS_COR = [
         '--accent',
         '--accent-strong',
@@ -257,19 +256,14 @@
         }
     }
 
-    function corPadraoTema(tema) {
-        return tema === 'dark' ? COR_PADRAO_ESCURA : COR_PADRAO;
-    }
-
+    // A cor dos detalhes é a mesma nos dois temas. Só o texto e o contorno de foco
+    // (--accent-text) mudam de tom, para aparecerem no fundo de cada tema.
     function gerarVariaveisCor(cor, tema) {
-        var escuro = tema === 'dark';
         var hsl = rgbParaHsl(hexParaRgb(cor));
         var base = normalizarHex(cor);
 
-        if (!escuro && hsl.l > 60) {
+        if (hsl.l > 60) {
             base = hslParaHex(hsl.h, hsl.s, 55);
-        } else if (escuro && hsl.l < 52) {
-            base = hslParaHex(hsl.h, Math.min(100, hsl.s + 6), 62);
         }
 
         var texto = escolherTexto([base]);
@@ -282,7 +276,7 @@
             '--accent': destaque,
             '--accent-strong': forte,
             '--accent-contrast': texto,
-            '--accent-text': ajustarParaFundos(destaque, SUPERFICIES[escuro ? 'dark' : 'light'], 4.5)
+            '--accent-text': ajustarParaFundos(destaque, SUPERFICIES[tema === 'dark' ? 'dark' : 'light'], 4.5)
         };
     }
 
@@ -306,11 +300,11 @@
         });
 
         document.querySelectorAll('[data-accent-input]').forEach(function (entrada) {
-            entrada.value = ativo || corPadraoTema(temaAtual());
+            entrada.value = ativo || COR_PADRAO;
         });
 
         document.querySelectorAll('[data-accent-preview]').forEach(function (preview) {
-            preview.style.setProperty('--accent-preview', ativo || corPadraoTema(temaAtual()));
+            preview.style.setProperty('--accent-preview', ativo || COR_PADRAO);
         });
 
         document.querySelectorAll('[data-accent-reset]').forEach(function (botao) {

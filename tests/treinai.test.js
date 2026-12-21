@@ -391,13 +391,13 @@ test('tarefas de revisão vão para uma lista com o nome do bloco', async () => 
   await t.fechar();
 });
 
-test('explicar abre uma conversa nova no EstudAI com a questão', async () => {
+test('explicar abre uma conversa nova no ExplicAI com a questão', async () => {
   const t = await abrir('/treinai', {
     dados: { ...dadosAntigos(), [CHAVES.blocos]: blocosDeTeste() }, respostas: ['Veja a explicação.'],
   });
   const p = t.pagina;
   await p.locator('.conversation-item', { hasText: 'Terminado' }).click();
-  await p.locator('.correcao[open]').getByRole('button', { name: 'Explicar no EstudAI' }).click();
+  await p.locator('.correcao[open]').getByRole('button', { name: 'Entender no ExplicAI' }).click();
   await p.locator('.bubble', { hasText: 'Veja a explicação.' }).waitFor();
   const { content } = t.pedidos[0];
   assert.match(content, /Pergunta 2\?[\s\S]*C\) Três[\s\S]*Resposta certa: A\) Um\nErrei: marquei C\) Três/);

@@ -1,4 +1,4 @@
-// Estado compartilhado do EstudAI: elementos da página, conversas e avisos para leitores de tela.
+// Estado compartilhado do ExplicAI: elementos da página, conversas e avisos para leitores de tela.
 
 export const supabase = window.organizaaiClient;
 
@@ -50,7 +50,7 @@ export const TELA_COMPACTA = "(max-width: 820px), (max-height: 520px) and (orien
 
 export const CHAVE_CONVERSAS_VISITANTE = "organizaai.estudai.visitante.v1";
 export const CHAVE_FIXADAS_VISITANTE = "organizaai.estudai.fixadas.v1";
-// Pergunta deixada pelo TreinAI em "Explicar no EstudAI" (assets/js/treino/treinai.js).
+// Pergunta deixada pelo TreinAI em "Entender no ExplicAI" (assets/js/treino/treinai.js).
 export const CHAVE_PERGUNTA_PENDENTE = "organizaai.estudai.pergunta.v1";
 
 export function criarIcone(nome) {
