@@ -224,15 +224,18 @@ async function abrir(rota, { celular = false, dados = {}, respostas = [], contex
     }
   }, dados);
 
+  // Sem `conta`, o teste roda com o login desligado (só visitante), seja qual for o
+  // valor em app-config.js; com `conta`, com o login ligado. Vale para todas as abas.
+  await ctx.route('**/assets/js/app-config.js', async (rotaRede) => {
+    const original = await rotaRede.fetch();
+    const texto = (await original.text()).replace(/ORGANIZAAI_AUTH_ENABLED = (true|false)/, `ORGANIZAAI_AUTH_ENABLED = ${conta ? 'true' : 'false'}`);
+    await rotaRede.fulfill({ response: original, body: texto });
+  });
+
   let banco = null;
   if (conta) {
     const opcoes = conta === true ? {} : conta;
     banco = criarBanco(opcoes);
-    await pagina.route('**/assets/js/app-config.js', async (rotaRede) => {
-      const original = await rotaRede.fetch();
-      const texto = (await original.text()).replace('ORGANIZAAI_AUTH_ENABLED = false', 'ORGANIZAAI_AUTH_ENABLED = true');
-      await rotaRede.fulfill({ response: original, body: texto });
-    });
     if (opcoes.logado !== false) {
       // Só na primeira carga: depois de sair, a sessão não volta sozinha.
       await pagina.addInitScript(([chave, sessao]) => {

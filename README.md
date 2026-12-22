@@ -14,22 +14,18 @@ segue direto para o ExplicAI. O OrganizAI continua disponível em
 `/index.html` e no alias `/organizai`; o TreinAI fica em `/treinai`. A barra
 lateral (computador) e a barra inferior (celular) alternam entre os módulos.
 
-O fluxo de **Google OAuth** via Supabase Auth continua no projeto, mas está
-desativado por padrão. No modo atual (visitante), o app abre sem login e salva
-tarefas e conversas no `localStorage` do navegador. O projeto não possui mais
+O login com **Google** (Supabase Auth) está ligado e é opcional: quem entra
+guarda conversas e tarefas na conta; quem escolhe "Continuar sem conta" usa o
+modo visitante, que salva tudo no `localStorage` do navegador. O projeto não possui mais
 checklist, gestão de usuários, papéis, CPF ou auditoria.
 
-## Modo visitante (padrão atual)
+## Modo visitante (sem conta)
 
-O interruptor fica em `assets/js/app-config.js`:
+Vale para quem escolhe "Continuar sem conta" e para o site inteiro quando o
+interruptor `window.ORGANIZAAI_AUTH_ENABLED`, em `assets/js/app-config.js`, está
+em `false`:
 
-```js
-window.ORGANIZAAI_AUTH_ENABLED = false;
-```
-
-Com `false`:
-
-- OrganizAI abre direto, sem tela de login.
+- Os módulos abrem sem pedir conta.
 - Tarefas ficam em `organizaai.tarefas.visitante.v1` no `localStorage`.
 - As listas criadas ficam em `organizaai.listas.visitante.v1`; a lista aberta, em
   `organizaai.lista-atual.v1`.
@@ -143,9 +139,9 @@ docs/
 vercel.json                        Headers de segurança (CSP, nosniff, Referrer-Policy)
 ```
 
-## Reativar autenticação Google
+## Autenticação Google (configuração)
 
-Só é necessário quando `window.ORGANIZAAI_AUTH_ENABLED` voltar para `true`.
+Já feita em produção. Repita ao trocar de projeto Supabase ou de domínio.
 
 1. No Google Cloud, o cliente OAuth "EstudAI (site)" precisa destes URIs de
    redirecionamento autorizados (o Google devolve o login direto para o site, e
@@ -160,8 +156,9 @@ Só é necessário quando `window.ORGANIZAAI_AUTH_ENABLED` voltar para `true`.
    - Redirect URLs:
      - `https://plataforma-estudai.vercel.app/**`
      - `http://localhost:3000/**`
-4. Aplique as migrations. Em produção falta a `0005_task_lists.sql`: sem ela, o
-   OrganizAI logado funciona só com a lista "Minhas tarefas".
+4. Aplique as migrations. Em produção já estão aplicadas até a
+   `0006`. Sem a `0005_task_lists.sql`, o OrganizAI logado fica só com a lista
+   "Minhas tarefas".
 
 ```bash
 npx supabase db push
