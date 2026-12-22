@@ -137,6 +137,11 @@ window.ORGANIZAAI_AUTH_ENABLED = false;
 - `profiles.ativo = false` bloqueia o acesso.
 - O redirecionamento pós-login usa apenas caminhos internos.
 - O logout encerra a sessão Supabase e volta para `login.html`.
+- A flag do site não protege a IA sozinha: com `CHAT_GUEST_ENABLED=false`, a
+  função `chat` recusa pedidos com `guest: true` (401, `motivo:
+  "login-necessario"`). Sem a variável, visitantes continuam aceitos.
+- Os blocos do TreinAI continuam no `localStorage`, separados por usuário; não
+  passam entre aparelhos. O que o visitante guardou não migra para a conta.
 
 ### 4.3 Arquivos
 
@@ -446,7 +451,9 @@ npx supabase functions serve chat --env-file ./supabase/.env.local
 
 `npm test` roda os testes de `tests/` no Chrome instalado, com o servidor local e
 a função `chat` simulada (`tests/apoio.js`). `tests/funcao.js` carrega a função
-real com a IA e o banco simulados. Rode antes de publicar. O workflow
+real com a IA e o banco simulados. `tests/login.test.js` cobre o modo com
+login, com sessão falsa e banco simulado na memória (`abrir(rota, { conta })`).
+Rode antes de publicar. O workflow
 `.github/workflows/testes.yml` roda os mesmos testes em cada pull request.
 
 ## 11. Deploy
@@ -459,7 +466,8 @@ No modo visitante, basta publicar o frontend e a função `chat` atualizada:
 3. Faça push para o GitHub; a Vercel publica os arquivos estáticos.
 
 Ao reativar a autenticação, aplique também as migrations com
-`npx supabase db push` e configure o provider Google.
+`npx supabase db push`, configure o provider Google e defina
+`CHAT_GUEST_ENABLED=false` (veja "Reativar autenticação Google" no README).
 
 ## 12. Segurança
 

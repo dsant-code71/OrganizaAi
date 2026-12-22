@@ -1,0 +1,150 @@
+// Modo com login (Google), com sessão, banco e IA simulados. Nenhum teste fala com o Google ou o Supabase de verdade.
+
+'use strict';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { BASE, USUARIO, iniciar, encerrar, abrir, questao } = require('./apoio');
+
+before(iniciar);
+after(encerrar);
+
+// Guarda o cabeçalho de autorização e o corpo de cada pedido à função de IA.
+function vigiarIA(pagina) {
+  const vistos = [];
+  pagina.on('request', (pedido) => {
+    if (pedido.url().includes('/functions/v1/') && pedido.method() === 'POST') {
+      vistos.push({ autorizacao: pedido.headers().authorization ?? '', corpo: pedido.postDataJSON() });
+    }
+  });
+  return vistos;
+}
+
+test('ExplicAI logado: conversa fica no banco e a IA recebe a sessão, sem modo visitante', async () => {
+  const t = await abrir('/ia/', { conta: true, respostas: ['Mitose divide a célula.'] });
+  const p = t.pagina;
+  const ia = vigiarIA(p);
+  await p.locator('#userName', { hasText: USUARIO.email }).waitFor();
+  assert.equal(await p.locator('#logoutBtn').isVisible(), true);
+
+  await p.fill('#messageInput', 'O que é mitose?');
+  await p.press('#messageInput', 'Enter');
+  await p.locator('.msg', { hasText: 'Mitose divide a célula.' }).waitFor();
+
+  const conversa = t.banco.banco.conversations[0];
+  assert.equal(conversa.user_id, USUARIO.id);
+  const pedido = ia.find((item) => item.corpo.conversationId);
+  assert.match(pedido.autorizacao, /^Bearer ey/);
+  assert.equal(pedido.corpo.guest, undefined);
+  assert.equal(pedido.corpo.conversationId, conversa.id);
+  assert.equal(pedido.corpo.history, undefined, 'com login, o histórico vem do banco, não do navegador');
+  assert.equal(await p.evaluate(() => localStorage.getItem('organizaai.estudai.visitante.v1')), null);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('ExplicAI abre carregando perfil e conversas uma vez só', async () => {
+  const t = await abrir('/ia/', { conta: true });
+  await t.pagina.locator('#userName', { hasText: USUARIO.email }).waitFor();
+  await t.pagina.waitForTimeout(500);
+  const contar = (nome) => t.banco.pedidos.filter((item) => item.nome === nome).length;
+  assert.equal(contar('profiles'), 1);
+  assert.equal(contar('rpc/registrar_acesso'), 1);
+  assert.equal(contar('conversations'), 1);
+  await t.fechar();
+});
+
+test('sem sessão, o ExplicAI pede login e o botão leva ao Google com volta para o site', async () => {
+  const t = await abrir('/ia/', { conta: { logado: false } });
+  const p = t.pagina;
+  await p.locator('#loginScreen').waitFor();
+  assert.equal(await p.locator('#chatApp').isVisible(), false);
+  const ida = p.waitForRequest((pedido) => pedido.url().includes('/auth/v1/authorize'));
+  await p.click('#googleBtn');
+  const url = new URL((await ida).url());
+  assert.equal(url.searchParams.get('provider'), 'google');
+  assert.equal(url.searchParams.get('redirect_to'), `${BASE}/ia/`);
+  await t.fechar();
+});
+
+test('perfil desativado não entra no ExplicAI nem no OrganizAI', async () => {
+  const t = await abrir('/ia/', { conta: { ativo: false } });
+  await t.pagina.locator('#loginMessage', { hasText: 'desativado' }).waitFor();
+  assert.equal(await t.pagina.locator('#chatApp').isVisible(), false);
+  await t.fechar();
+
+  const o = await abrir('/organizai', { conta: { ativo: false } });
+  await o.pagina.waitForURL(/login\.html\?.*motivo=inativo/);
+  await o.fechar();
+});
+
+test('OrganizAI sem sessão manda para o login e lembra de onde veio', async () => {
+  const t = await abrir('/organizai', { conta: { logado: false } });
+  await t.pagina.waitForURL(/login\.html/);
+  const url = new URL(t.pagina.url());
+  assert.equal(url.searchParams.get('next'), '/organizai');
+  assert.equal(await t.pagina.locator('#googleBtn').isVisible(), true);
+  await t.fechar();
+});
+
+test('OrganizAI logado: tarefas e listas vão para o banco com o dono certo', async () => {
+  const t = await abrir('/organizai', { conta: true });
+  const p = t.pagina;
+  await p.locator('#tituloTarefas', { hasText: 'Como vamos nos organizar hoje?' }).waitFor();
+  await p.fill('#tarefaInput', 'Revisar biologia');
+  await p.press('#tarefaInput', 'Enter');
+  await p.locator('#tituloTarefas', { hasText: 'Falta 1 tarefa' }).waitFor();
+  const [tarefa] = t.banco.banco.tasks;
+  assert.equal(tarefa.texto, 'Revisar biologia');
+  assert.equal(tarefa.user_id, USUARIO.id);
+
+  await p.click('#novaListaBtn');
+  await p.fill('.conversation-edit-input', 'Provas');
+  await p.press('.conversation-edit-input', 'Enter');
+  await p.locator('#nomeLista', { hasText: 'Provas' }).waitFor();
+  const lista = t.banco.banco.task_lists.find((item) => item.nome === 'Provas');
+  assert.equal(lista?.user_id, USUARIO.id);
+  assert.equal(await p.evaluate(() => localStorage.getItem('organizaai.tarefas.visitante.v1')), null);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('OrganizAI logado sem a tabela de listas segue com "Minhas tarefas"', async () => {
+  const t = await abrir('/organizai', { conta: { semListas: true } });
+  const p = t.pagina;
+  await p.locator('#tituloTarefas', { hasText: 'Como vamos nos organizar hoje?' }).waitFor();
+  assert.equal(await p.locator('#novaListaBtn').isVisible(), false);
+  await p.fill('#tarefaInput', 'Ler capítulo 2');
+  await p.press('#tarefaInput', 'Enter');
+  await p.locator('#tituloTarefas', { hasText: 'Falta 1 tarefa' }).waitFor();
+  assert.equal(t.banco.banco.tasks.length, 1);
+  assert.equal('list_id' in t.banco.banco.tasks[0], false);
+  await t.fechar();
+});
+
+test('sair encerra a sessão e não volta logado ao recarregar', async () => {
+  const t = await abrir('/organizai', { conta: true });
+  const p = t.pagina;
+  await p.locator('.btn-logout').click();
+  await p.waitForURL(/login\.html/);
+  assert.equal(await p.evaluate(() => localStorage.getItem('sb-zuucmcmaexwvxypsgfks-auth-token')), null);
+  await p.goto(`${BASE}/organizai`);
+  await p.waitForURL(/login\.html/);
+  await t.fechar();
+});
+
+test('TreinAI logado: o bloco é pedido com a sessão, não como visitante', async () => {
+  const cinco = { questoes: [1, 2, 3, 4, 5].map((n) => questao(n)) };
+  const t = await abrir('/treinai', { conta: true, respostas: [cinco] });
+  const p = t.pagina;
+  const ia = vigiarIA(p);
+  await p.locator('.user-info', { hasText: USUARIO.email }).waitFor();
+  await p.fill('#assunto', 'Guerra Fria');
+  await p.click('#gerar');
+  await p.locator('h1', { hasText: 'Pergunta 1?' }).waitFor();
+  const pedido = ia.find((item) => item.corpo.mode === 'questoes');
+  assert.match(pedido.autorizacao, /^Bearer ey/);
+  assert.equal(pedido.corpo.guest, false);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
