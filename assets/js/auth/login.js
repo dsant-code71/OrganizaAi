@@ -42,6 +42,10 @@
             return 'A URL de retorno do Google não está configurada corretamente.';
         }
 
+        if (mensagem.indexOf('login-nao-confirmado') !== -1) {
+            return 'Não foi possível confirmar o login. Tente de novo.';
+        }
+
         if (mensagem.indexOf('access_denied') !== -1) {
             return 'Login cancelado.';
         }
@@ -173,6 +177,16 @@
             return;
         }
 
+        var volta = await auth.concluirLoginGoogle();
+
+        if (volta && volta.destino) {
+            parametros.set('next', volta.destino);
+        }
+
+        if (volta && volta.erro) {
+            mostrarMensagem(traduzirErro({ message: volta.erro }), 'error');
+        }
+
         var erro = erroOAuth();
 
         if (erro) {
@@ -202,14 +216,7 @@
         carregando(true);
 
         try {
-            var url = new URL(auth.loginUrl);
-            var next = parametros.get('next');
-
-            if (next) {
-                url.searchParams.set('next', next);
-            }
-
-            var resposta = await auth.signInWithGoogle(url.href);
+            var resposta = await auth.signInWithGoogle(parametros.get('next'));
 
             if (resposta && resposta.error) {
                 mostrarMensagem(traduzirErro(resposta.error), 'error');

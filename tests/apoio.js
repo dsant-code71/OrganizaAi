@@ -245,13 +245,19 @@ async function abrir(rota, { celular = false, dados = {}, respostas = [], contex
         }
       }, ['sb-zuucmcmaexwvxypsgfks-auth-token', sessaoFalsa()]);
     }
+    banco.pedidosToken = [];
+    await pagina.route('https://accounts.google.com/**', (rotaRede) => (
+      rotaRede.fulfill({ status: 200, contentType: 'text/html', body: '<p>Google simulado</p>' })
+    ));
     await pagina.route('**/auth/v1/**', (rotaRede) => {
       const caminho = new URL(rotaRede.request().url()).pathname;
       if (caminho.endsWith('/logout')) {
         return rotaRede.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
       }
-      if (caminho.endsWith('/authorize')) {
-        return rotaRede.fulfill({ status: 200, contentType: 'text/html', body: '<p>Google simulado</p>' });
+      if (caminho.endsWith('/token')) {
+        // signInWithIdToken: guarda o pedido e devolve a sessão.
+        banco.pedidosToken.push(rotaRede.request().postDataJSON());
+        return rotaRede.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, json: sessaoFalsa() });
       }
       return rotaRede.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, json: sessaoFalsa().user });
     });

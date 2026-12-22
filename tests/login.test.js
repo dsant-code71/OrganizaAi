@@ -54,17 +54,45 @@ test('ExplicAI abre carregando perfil e conversas uma vez só', async () => {
   await t.fechar();
 });
 
-test('sem sessão, o ExplicAI vai para a tela de login e o Google volta por ela', async () => {
+test('sem sessão, o ExplicAI vai para a tela de login e o Google devolve para o próprio site', async () => {
   const t = await abrir('/ia/', { conta: { logado: false } });
   const p = t.pagina;
   await p.waitForURL(/login\.html/);
   assert.equal(new URL(p.url()).searchParams.get('next'), '/ia/');
   await p.locator('#loginTitulo', { hasText: 'Como você quer estudar hoje?' }).waitFor();
-  const ida = p.waitForRequest((pedido) => pedido.url().includes('/auth/v1/authorize'));
+  const ida = p.waitForRequest((pedido) => pedido.url().startsWith('https://accounts.google.com/'));
   await p.click('#googleBtn');
   const url = new URL((await ida).url());
-  assert.equal(url.searchParams.get('provider'), 'google');
-  assert.equal(url.searchParams.get('redirect_to'), `${BASE}/login.html?next=%2Fia%2F`);
+  assert.equal(url.searchParams.get('client_id'), '116461329017-apsc687dt0g6m0gf2gkq07o1356n3l39.apps.googleusercontent.com');
+  // O Google mostra este endereço em "Prosseguir para": tem de ser o do site, não o do Supabase.
+  assert.equal(url.searchParams.get('redirect_uri'), `${BASE}/login.html`);
+  assert.equal(url.searchParams.get('response_type'), 'id_token');
+  assert.match(url.searchParams.get('nonce'), /^[0-9a-f]{64}$/);
+  assert.ok(url.searchParams.get('state'));
+  await t.fechar();
+});
+
+test('na volta do Google, o login vira sessão e segue para a página pedida', async () => {
+  const t = await abrir('/login.html', { conta: { logado: false } });
+  const p = t.pagina;
+  await p.locator('#googleBtn').waitFor();
+  await p.evaluate(() => sessionStorage.setItem('organizaai.loginGoogle.v1', JSON.stringify({ nonce: 'nonce-teste', estado: 'estado-teste', destino: '/treinai' })));
+  await p.goto(`${BASE}/login.html?teste=volta#id_token=token-do-google&state=estado-teste`);
+  await p.waitForURL(/\/treinai$/);
+  const { provider, id_token: token, nonce } = t.banco.pedidosToken[0];
+  assert.deepEqual({ provider, token, nonce }, { provider: 'google', token: 'token-do-google', nonce: 'nonce-teste' });
+  await t.fechar();
+});
+
+test('volta do Google sem o pedido certo não entra e avisa', async () => {
+  const t = await abrir('/login.html', { conta: { logado: false } });
+  const p = t.pagina;
+  await p.locator('#googleBtn').waitFor();
+  await p.evaluate(() => sessionStorage.setItem('organizaai.loginGoogle.v1', JSON.stringify({ nonce: 'n', estado: 'outro', destino: '' })));
+  await p.goto(`${BASE}/login.html?teste=volta#id_token=token-falso&state=estado-teste`);
+  await p.locator('#mensagemLogin', { hasText: 'Não foi possível confirmar o login' }).waitFor();
+  assert.equal(t.banco.pedidosToken.length, 0);
+  assert.equal(new URL(p.url()).hash, '', 'o token sai do endereço');
   await t.fechar();
 });
 

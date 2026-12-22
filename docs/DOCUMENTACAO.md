@@ -145,10 +145,14 @@ pessoa entra com Google.
    só vê a tela se estiver sem sessão e sem ter escolhido "sem conta".
 2. Nesse caso, `acesso.js` manda para `login.html`, a tela única dos três módulos, que
    oferece "Com conta" (Google) ou "Sem conta".
-3. O botão Google chama `supabase.auth.signInWithOAuth` com volta para
-   `login.html?next=<página>`.
-4. O Supabase redireciona para o Google e retorna para `login.html`, que
-   conclui a sessão e leva de volta à página de origem.
+3. O botão Google leva direto ao Google (`response_type=id_token`), com volta
+   para `login.html` no próprio site. Por isso a tela do Google mostra
+   "Prosseguir para plataforma-estudai.vercel.app", e não o domínio do Supabase.
+   O pedido leva um `state` e o resumo SHA-256 de um `nonce`; os dois, e a página
+   de destino, ficam em `sessionStorage` (`organizaai.loginGoogle.v1`).
+4. Na volta, `login.html` confere o `state`, tira o token do endereço e chama
+   `supabase.auth.signInWithIdToken` com o `nonce` original. O Supabase confere o
+   token do Google, cria a sessão, e a tela leva de volta à página de origem.
 5. O trigger `on_auth_user_created` cria o registro em `profiles`.
 6. O frontend carrega o perfil, verifica `ativo` e registra o acesso.
 
