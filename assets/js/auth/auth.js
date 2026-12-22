@@ -181,6 +181,20 @@
                 void signOut();
             });
             container.appendChild(sair);
+        } else if (window.OrganizaAcesso && window.OrganizaAcesso.loginDisponivel) {
+            // Com o login ligado, o visitante pode entrar a qualquer momento.
+            var entrar = document.createElement('a');
+            entrar.className = 'btn-logout btn-entrar';
+            entrar.href = window.OrganizaAcesso.urlLogin(window.OrganizaAcesso.paginaAtual());
+            entrar.setAttribute('aria-label', 'Entrar com sua conta');
+            entrar.title = 'Entrar com sua conta';
+
+            var iconeEntrar = criarIcone('log-in');
+            if (iconeEntrar) {
+                entrar.appendChild(iconeEntrar);
+            }
+
+            container.appendChild(entrar);
         }
     }
 

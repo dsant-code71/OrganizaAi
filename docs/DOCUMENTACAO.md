@@ -120,14 +120,30 @@ window.ORGANIZAAI_AUTH_ENABLED = false;
 
 - `false`: modo visitante local. Não há login; tarefas e conversas usam
   `localStorage`; o chat chama a Edge Function com `guest: true`.
-- `true`: fluxo Google OAuth + Supabase descrito abaixo.
+- `true`: login disponível, mas opcional. Quem tem sessão usa a conta; quem
+  escolhe "Continuar sem conta" usa o modo visitante, como hoje.
+
+`assets/js/core/acesso.js` roda antes de cada módulo e decide o modo da visita:
+
+| Situação | Modo |
+| --- | --- |
+| Login desligado | Visitante |
+| Login ligado e sessão salva no navegador | Conta (`ORGANIZAAI_MODO_CONTA = true`) |
+| Login ligado, sem sessão, já escolheu "sem conta" | Visitante, com botão de entrar no menu da conta |
+| Login ligado, sem sessão e sem escolha | Vai para `login.html?next=<página>` |
+
+A escolha fica em `organizaai.acesso.v1` (`"visitante"`) e é apagada quando a
+pessoa entra com Google.
 
 ### 4.1 Fluxo
 
-1. O usuário acessa `index.html` ou `ia/index.html` sem sessão.
-2. O frontend redireciona para `login.html` ou exibe a tela de login do ExplicAI.
-3. O botão Google chama `supabase.auth.signInWithOAuth`.
-4. O Supabase redireciona para o Google e retorna para a URL configurada.
+1. O usuário abre um módulo sem sessão e sem ter escolhido "sem conta".
+2. `acesso.js` manda para `login.html`, a tela única dos três módulos, que
+   oferece "Com conta" (Google) ou "Sem conta".
+3. O botão Google chama `supabase.auth.signInWithOAuth` com volta para
+   `login.html?next=<página>`.
+4. O Supabase redireciona para o Google e retorna para `login.html`, que
+   conclui a sessão e leva de volta à página de origem.
 5. O trigger `on_auth_user_created` cria o registro em `profiles`.
 6. O frontend carrega o perfil, verifica `ativo` e registra o acesso.
 
@@ -148,7 +164,9 @@ window.ORGANIZAAI_AUTH_ENABLED = false;
 - `assets/js/app-config.js`: flag de autenticação, URL/key do Supabase e base URL.
 - `login.html` e `assets/js/auth/login.js`: entrada Google e retorno do OAuth.
 - `assets/js/auth/auth.js`: sessão, perfil, conta e logout.
-- `ia/index.html` e `assets/js/ia/ia.js`: login/sessão ou modo visitante do ExplicAI.
+- `assets/js/core/acesso.js`: decide entre conta, visitante ou tela de login.
+- `ia/index.html` e `assets/js/ia/ia.js`: sessão ou modo visitante do ExplicAI; sem
+  sessão válida, volta para `login.html`.
 
 ## 5. Modelo de dados
 
@@ -452,7 +470,8 @@ npx supabase functions serve chat --env-file ./supabase/.env.local
 `npm test` roda os testes de `tests/` no Chrome instalado, com o servidor local e
 a função `chat` simulada (`tests/apoio.js`). `tests/funcao.js` carrega a função
 real com a IA e o banco simulados. `tests/login.test.js` cobre o modo com
-login, com sessão falsa e banco simulado na memória (`abrir(rota, { conta })`).
+login, com sessão falsa e banco simulado na memória (`abrir(rota, { conta })`),
+incluindo a tela de login e a escolha de seguir sem conta.
 Rode antes de publicar. O workflow
 `.github/workflows/testes.yml` roda os mesmos testes em cada pull request.
 
@@ -520,7 +539,8 @@ Modo visitante (atual):
 
 Modo autenticado (quando reativado):
 
-- [ ] `login.html` abre sem sessão e mostra apenas o botão Google.
+- [ ] Sem sessão, os módulos levam a `login.html`, com "Com conta" e "Sem conta".
+- [ ] "Continuar sem conta" volta ao módulo no modo visitante e não pergunta de novo.
 - [ ] Login Google cria/recupera o perfil.
 - [ ] Usuário inativo é bloqueado.
 - [ ] OrganizAI carrega e persiste tarefas do usuário no Supabase.

@@ -54,23 +54,52 @@ test('ExplicAI abre carregando perfil e conversas uma vez só', async () => {
   await t.fechar();
 });
 
-test('sem sessão, o ExplicAI pede login e o botão leva ao Google com volta para o site', async () => {
+test('sem sessão, o ExplicAI vai para a tela de login e o Google volta por ela', async () => {
   const t = await abrir('/ia/', { conta: { logado: false } });
   const p = t.pagina;
-  await p.locator('#loginScreen').waitFor();
-  assert.equal(await p.locator('#chatApp').isVisible(), false);
+  await p.waitForURL(/login\.html/);
+  assert.equal(new URL(p.url()).searchParams.get('next'), '/ia/');
+  await p.locator('#loginTitulo', { hasText: 'Como você quer estudar hoje?' }).waitFor();
   const ida = p.waitForRequest((pedido) => pedido.url().includes('/auth/v1/authorize'));
   await p.click('#googleBtn');
   const url = new URL((await ida).url());
   assert.equal(url.searchParams.get('provider'), 'google');
-  assert.equal(url.searchParams.get('redirect_to'), `${BASE}/ia/`);
+  assert.equal(url.searchParams.get('redirect_to'), `${BASE}/login.html?next=%2Fia%2F`);
+  await t.fechar();
+});
+
+test('"Continuar sem conta" volta ao módulo como visitante e lembra da escolha', async () => {
+  const t = await abrir('/organizai', { conta: { logado: false } });
+  const p = t.pagina;
+  await p.waitForURL(/login\.html/);
+  await p.click('#visitanteBtn');
+  await p.waitForURL(/\/organizai$/);
+  await p.locator('#userMenu', { hasText: 'Visitante' }).waitFor();
+  const entrar = p.locator('#userMenu .btn-entrar');
+  assert.equal(await entrar.isVisible(), true);
+  assert.match(await entrar.getAttribute('href'), /login\.html\?next=%2Forganizai$/);
+
+  // A escolha vale para os outros módulos e para as próximas visitas.
+  await p.goto(`${BASE}/ia/`);
+  await p.locator('#userName', { hasText: 'Visitante' }).waitFor();
+  assert.equal(await p.locator('#entrarLink').isVisible(), true);
+  assert.equal(p.url(), `${BASE}/ia/`);
+
+  await t.fechar();
+});
+
+test('quem entra com Google deixa de ser visitante', async () => {
+  const t = await abrir('/login.html?next=%2Ftreinai', { conta: true, dados: { 'organizaai.acesso.v1': 'visitante' } });
+  const p = t.pagina;
+  await p.waitForURL(/\/treinai$/);
+  assert.equal(await p.evaluate(() => localStorage.getItem('organizaai.acesso.v1')), null);
   await t.fechar();
 });
 
 test('perfil desativado não entra no ExplicAI nem no OrganizAI', async () => {
   const t = await abrir('/ia/', { conta: { ativo: false } });
-  await t.pagina.locator('#loginMessage', { hasText: 'desativado' }).waitFor();
-  assert.equal(await t.pagina.locator('#chatApp').isVisible(), false);
+  await t.pagina.waitForURL(/login\.html\?.*motivo=inativo/);
+  await t.pagina.locator('#avisoLogin', { hasText: 'desativado' }).waitFor();
   await t.fechar();
 
   const o = await abrir('/organizai', { conta: { ativo: false } });
@@ -127,6 +156,7 @@ test('sair encerra a sessão e não volta logado ao recarregar', async () => {
   const p = t.pagina;
   await p.locator('.btn-logout').click();
   await p.waitForURL(/login\.html/);
+  await p.locator('#visitanteBtn').waitFor();
   assert.equal(await p.evaluate(() => localStorage.getItem('sb-zuucmcmaexwvxypsgfks-auth-token')), null);
   await p.goto(`${BASE}/organizai`);
   await p.waitForURL(/login\.html/);
@@ -145,6 +175,30 @@ test('TreinAI logado: o bloco é pedido com a sessão, não como visitante', asy
   const pedido = ia.find((item) => item.corpo.mode === 'questoes');
   assert.match(pedido.autorizacao, /^Bearer ey/);
   assert.equal(pedido.corpo.guest, false);
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});
+
+test('com o login desligado, a tela de login leva direto ao site', async () => {
+  const t = await abrir('/login.html?next=%2Forganizai');
+  await t.pagina.waitForURL(/\/organizai$/);
+  await t.pagina.locator('#userMenu', { hasText: 'Visitante' }).waitFor();
+  assert.equal(await t.pagina.locator('#userMenu .btn-entrar').count(), 0, 'sem login ligado não há botão de entrar');
+  await t.fechar();
+});
+
+test('tela de login cabe no celular, com as duas opções empilhadas', async () => {
+  const t = await abrir('/login.html', { conta: { logado: false }, celular: true });
+  const p = t.pagina;
+  await p.locator('#visitanteBtn').waitFor();
+  const medidas = await p.evaluate(() => ({
+    sobra: document.documentElement.scrollWidth - window.innerWidth,
+    google: document.querySelector('#googleBtn').getBoundingClientRect(),
+    visitante: document.querySelector('#visitanteBtn').getBoundingClientRect(),
+  }));
+  assert.equal(medidas.sobra, 0);
+  assert.ok(medidas.visitante.top > medidas.google.bottom, 'os cartões ficam um embaixo do outro');
+  assert.ok(medidas.google.height >= 44 && medidas.visitante.height >= 44);
   assert.deepEqual(t.erros, []);
   await t.fechar();
 });

@@ -9,6 +9,8 @@
     var mensagemLogin = document.getElementById('mensagemLogin');
     var googleBtn = document.getElementById('googleBtn');
     var googleBtnLabel = document.getElementById('googleBtnLabel');
+    var visitanteBtn = document.getElementById('visitanteBtn');
+    var acesso = window.OrganizaAcesso;
 
     function mostrarMensagem(texto, tipo) {
         mensagemLogin.textContent = texto || '';
@@ -57,8 +59,9 @@
 
     function destinoSeguro() {
         var destino = parametros.get('next');
-        var raiz = new URL('.', auth.loginUrl).pathname;
-        var padrao = new URL('index.html', auth.loginUrl).href;
+        var loginUrl = auth ? auth.loginUrl : new URL('login.html', window.organizaaiBaseUrl || (window.location.origin + '/')).href;
+        var raiz = new URL('.', loginUrl).pathname;
+        var padrao = new URL('index.html', loginUrl).href;
 
         if (!destino) {
             return padrao;
@@ -120,6 +123,10 @@
         }
 
         await registrarAcesso();
+        // Entrou com conta: a escolha antiga de seguir sem conta não vale mais.
+        if (acesso) {
+            acesso.esquecerEscolha();
+        }
         irParaApp();
     }
 
@@ -153,6 +160,12 @@
     }
 
     async function iniciar() {
+        // Com o login desligado, todo mundo usa como visitante: a tela não tem o que fazer.
+        if (acesso && !acesso.loginDisponivel) {
+            irParaApp();
+            return;
+        }
+
         if (!client || !auth) {
             mostrarMensagem('Não foi possível conectar ao serviço. Recarregue a página.', 'error');
             googleBtn.disabled = true;
@@ -171,7 +184,6 @@
         var session = sessao.data ? sessao.data.session : null;
 
         if (!session) {
-            googleBtn.focus();
             return;
         }
 
@@ -206,6 +218,13 @@
             mostrarMensagem(traduzirErro(erro), 'error');
             carregando(false);
         }
+    });
+
+    visitanteBtn.addEventListener('click', function () {
+        if (acesso) {
+            acesso.escolherVisitante();
+        }
+        irParaApp();
     });
 
     void iniciar();

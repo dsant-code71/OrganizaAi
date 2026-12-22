@@ -1,4 +1,4 @@
-/* Tela de entrada (login.html) */
+/* Tela de entrada (login.html): escolher entre entrar com Google ou seguir sem conta */
 
 .auth-body {
     display: grid;
@@ -6,51 +6,201 @@
     padding: 72px 24px calc(40px + env(safe-area-inset-bottom));
 }
 
-.auth-card {
+.auth-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     width: 100%;
-    max-width: 400px;
+    max-width: 740px;
 }
 
-.auth-card .logo {
+.auth-page .logo {
+    margin: 0 0 28px;
+    font-size: 3rem;
+}
+
+.auth-page h1 {
     margin: 0 0 36px;
-    font-size: 3.5rem;
-}
-
-.auth-card h1 {
-    margin: 0 0 14px;
-    font-size: 2rem;
+    font-size: 2.125rem;
     font-weight: 700;
     letter-spacing: -0.03em;
-    line-height: 1.06;
+    line-height: 1.1;
+    text-align: center;
 }
 
-.auth-subtitle {
-    margin: 0 0 28px;
-    color: var(--text-muted);
+.auth-page > .notice {
+    width: 100%;
+    margin: -16px 0 24px;
 }
 
-.auth-footnote {
-    margin: 16px 0 0;
-    color: var(--text-muted);
-    font-size: 0.875rem;
-}
-
-.auth-links {
-    display: flex;
+.auth-opcoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-    margin-top: 28px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
+    width: 100%;
 }
 
-.auth-links a {
+.auth-opcao {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 28px;
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+}
+
+.auth-opcao-destaque {
+    border: 2px solid var(--accent);
+}
+
+[data-theme="dark"] .auth-opcao-destaque {
+    border-color: var(--accent-text);
+}
+
+.auth-opcao h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.auth-opcao-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.auth-selo {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+[data-theme="dark"] .auth-selo {
+    background: var(--surface-3);
+}
+
+.auth-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+}
+
+.auth-lista li {
+    display: flex;
+    gap: 10px;
+}
+
+.auth-lista svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    color: var(--accent-text);
+}
+
+.auth-lista .auth-lista-aviso {
+    color: var(--text-muted);
+}
+
+.auth-lista .auth-lista-aviso svg {
+    color: var(--text-muted);
+}
+
+.btn-entrar-google,
+.btn-visitante {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
-    color: var(--text-muted);
-    font-weight: 500;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    margin-top: auto;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 14px;
+    font-weight: 600;
+    transition: background var(--transition);
 }
 
-.auth-links a:hover {
+.btn-entrar-google {
+    background: var(--accent);
+    color: var(--accent-contrast);
+}
+
+.btn-entrar-google:hover:not(:disabled) {
+    background: var(--accent-strong);
+}
+
+.btn-entrar-google:disabled {
+    opacity: 0.7;
+}
+
+.btn-google-icone {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.btn-visitante {
+    background: var(--surface-2);
     color: var(--text);
+}
+
+.btn-visitante:hover {
+    background: var(--surface-3);
+}
+
+.auth-opcao .form-message:empty {
+    display: none;
+}
+
+@media (max-width: 680px) {
+    .auth-body {
+        padding-top: 56px;
+    }
+
+    .auth-page {
+        align-items: flex-start;
+    }
+
+    .auth-page .logo {
+        margin-bottom: 20px;
+        font-size: 2.5rem;
+    }
+
+    .auth-page h1 {
+        margin-bottom: 24px;
+        font-size: 1.75rem;
+        text-align: left;
+    }
+
+    .auth-opcoes {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .auth-opcao {
+        gap: 14px;
+        padding: 20px;
+    }
+
+    .auth-opcao h2 {
+        font-size: 1.125rem;
+    }
 }

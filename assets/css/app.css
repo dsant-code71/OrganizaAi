@@ -544,6 +544,14 @@
     background: var(--danger-soft);
 }
 
+.btn-entrar {
+    color: var(--accent-text);
+}
+
+.btn-entrar:hover {
+    background: var(--surface-2);
+}
+
 .btn-logout .lucide {
     width: 20px;
     height: 20px;

@@ -177,7 +177,11 @@ npx supabase secrets set CHAT_GUEST_ENABLED=false --project-ref zuucmcmaexwvxyps
 
    Sem essa variável, a função continua atendendo visitantes, mesmo com o login
    ligado no site.
+   Com o login opcional ("Continuar sem conta"), não use: quem segue sem conta
+   ficaria sem IA.
 6. Mude `window.ORGANIZAAI_AUTH_ENABLED` para `true` em `assets/js/app-config.js`.
+   O login fica opcional: quem abre o site sem sessão vê `login.html` uma vez e
+   escolhe entre entrar com Google ou continuar sem conta.
 
 Sem o provider Google habilitado, o botão de entrada retorna erro de provider.
 No modo visitante, a autenticação não é chamada.

@@ -212,14 +212,29 @@ async function perfilAtivo(userId) {
   return data?.ativo === true;
 }
 
+// Leva para a tela de login única (login.html), voltando depois para esta conversa.
+function irParaLogin(motivo) {
+  const url = new URL(window.OrganizaAcesso.urlLogin(window.OrganizaAcesso.paginaAtual()));
+
+  if (motivo) {
+    url.searchParams.set("motivo", motivo);
+  }
+
+  window.location.replace(url.href);
+}
+
 async function applyGuestState() {
   closeSidebar();
-  el.loginScreen.hidden = true;
   el.chatApp.hidden = false;
   el.userAvatar.textContent = "VI";
   el.userName.textContent = "Visitante";
   el.userEmail.textContent = "Salvo neste navegador";
   el.logoutBtn.hidden = true;
+  // Com o login ligado, o visitante pode entrar a qualquer momento.
+  if (window.OrganizaAcesso?.loginDisponivel) {
+    el.entrarLink.href = window.OrganizaAcesso.urlLogin(window.OrganizaAcesso.paginaAtual());
+    el.entrarLink.hidden = false;
+  }
   await loadConversations();
 
   if (window.matchMedia("(min-width: 821px)").matches) {
@@ -237,7 +252,7 @@ async function initAuth() {
 
   const { data } = await supabase.auth.getSession();
   state.session = data.session ?? null;
-  await applyAuthState();
+  await applyAuthState("sessao");
 
   supabase.auth.onAuthStateChange((event, session) => {
     state.session = session ?? null;
@@ -249,19 +264,17 @@ async function initAuth() {
   });
 }
 
-async function applyAuthState() {
+// Sem sessão, a conversa não abre: volta para o login (com o motivo, se houver).
+async function applyAuthState(motivoSemSessao = "") {
   if (state.session) {
     if (!(await perfilAtivo(state.session.user.id))) {
       await supabase.auth.signOut();
-      el.chatApp.hidden = true;
-      el.loginScreen.hidden = false;
-      el.loginMessage.textContent = "Seu usuário está desativado.";
+      irParaLogin("inativo");
       return;
     }
 
     await registrarAcesso();
     const email = state.session.user.email ?? "";
-    el.loginScreen.hidden = true;
     el.chatApp.hidden = false;
     el.userAvatar.textContent = iniciaisConta(email);
     el.userName.textContent = email || "Conta";
@@ -274,54 +287,10 @@ async function applyAuthState() {
       return atenderPerguntaPendente();
     });
   } else {
-    closeSidebar();
     el.chatApp.hidden = true;
-    el.loginScreen.hidden = false;
     state.conversations = [];
     state.currentId = null;
-  }
-}
-
-async function signInWithGoogle() {
-  el.loginMessage.textContent = "";
-  el.googleBtn.disabled = true;
-
-  if (el.googleBtnLabel) {
-    el.googleBtnLabel.textContent = "Redirecionando...";
-  }
-
-  const redirectTo = new URL("./", window.location.href).href;
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo },
-  });
-
-  if (error) {
-    el.loginMessage.textContent = "Não foi possível entrar: " + error.message;
-    el.googleBtn.disabled = false;
-
-    if (el.googleBtnLabel) {
-      el.googleBtnLabel.textContent = "Entrar com Google";
-    }
-  }
-}
-
-function showLoginErrorFromUrl() {
-  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-  const busca = new URLSearchParams(window.location.search);
-  const error = hash.get("error_description")
-    || hash.get("error")
-    || busca.get("error_description")
-    || busca.get("error");
-
-  if (!error) {
-    return;
-  }
-
-  try {
-    el.loginMessage.textContent = decodeURIComponent(error.replace(/\+/g, " "));
-  } catch (erro) {
-    el.loginMessage.textContent = error;
+    irParaLogin(state.motivoSaida || motivoSemSessao);
   }
 }
 
@@ -1418,7 +1387,7 @@ async function runAssistantReply(conversationId, text, isRetry = false) {
 }
 
 async function handleSessionExpired() {
-  el.loginMessage.textContent = "Sua sessão expirou. Entre novamente.";
+  state.motivoSaida = "sessao";
   await supabase.auth.signOut();
 }
 
@@ -1573,17 +1542,14 @@ function bindEvents() {
   }
 
   if (window.OrganizaTema) {
-    window.OrganizaTema.montarBotao(el.loginThemeSlot);
     window.OrganizaTema.montarBotao(el.themeSlot);
     window.OrganizaTema.montarBotao(el.headerThemeSlot);
 
     if (typeof window.OrganizaTema.montarCor === "function") {
-      window.OrganizaTema.montarCor(el.loginAccentSlot);
       window.OrganizaTema.montarCor(el.accentSlot);
     }
   }
 
-  el.googleBtn.addEventListener("click", signInWithGoogle);
   el.logoutBtn.addEventListener("click", () => supabase.auth.signOut());
 
   const abrirNovaConversa = async () => {
@@ -1748,6 +1714,5 @@ function bindEvents() {
 /* ---------------- Início ---------------- */
 
 ligarEnvio({ aguardarEnvioLivre, enviarMensagem });
-showLoginErrorFromUrl();
 bindEvents();
 initAuth();
