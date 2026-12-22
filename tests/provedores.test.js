@@ -234,3 +234,26 @@ test('mensagem longa é encurtada, sem derrubar a conversa', async () => {
   assert.equal(seguir.at(-3).content, 'E o item 2?');
   assert.ok(seguir.at(-2).content.endsWith('FIM'));
 });
+
+test('com CHAT_GUEST_ENABLED=false, a função recusa visitante sem chamar a IA', async () => {
+  ia.respostas = ['oi'];
+  assert.equal((await conversar('Oi')).status, 200, 'sem a variável, visitante continua aceito');
+
+  for (const valor of ['false', ' FALSE ']) {
+    ia.ambiente.CHAT_GUEST_ENABLED = valor;
+    ia.enderecos = [];
+    const recusa = await conversar('Oi');
+    assert.equal(recusa.status, 401);
+    assert.equal(recusa.motivo, 'login-necessario');
+    assert.deepEqual(ia.enderecos, []);
+  }
+
+  // Pedido de conta não cai nessa regra: segue para a checagem da sessão.
+  const resposta = await ia.responder(new Request('http://funcao.test', {
+    method: 'POST',
+    headers: { Origin: ORIGEM },
+    body: JSON.stringify({ conversationId: 'c1', content: 'Oi' }),
+  }));
+  assert.equal(resposta.status, 401);
+  assert.equal((await resposta.json()).error, 'Não autenticado.');
+});
