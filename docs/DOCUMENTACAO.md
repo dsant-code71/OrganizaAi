@@ -113,10 +113,11 @@ A documentação operacional atual é este arquivo.
 
 ### 4.0 Estado atual
 
-A flag fica em `assets/js/app-config.js`:
+A flag fica em `assets/js/app-config.js`. Em produção está ligada (login
+opcional):
 
 ```js
-window.ORGANIZAAI_AUTH_ENABLED = false;
+window.ORGANIZAAI_AUTH_ENABLED = true;
 ```
 
 - `false`: modo visitante local. Não há login; tarefas e conversas usam
@@ -491,7 +492,7 @@ No modo visitante, basta publicar o frontend e a função `chat` atualizada:
 
 Ao reativar a autenticação, aplique também as migrations com
 `npx supabase db push`, configure o provider Google e defina
-`CHAT_GUEST_ENABLED=false` (veja "Reativar autenticação Google" no README).
+`CHAT_GUEST_ENABLED=false` (veja "Autenticação Google (configuração)" no README).
 
 ## 12. Segurança
 
@@ -527,9 +528,9 @@ Ao reativar a autenticação, aplique também as migrations com
 
 ## 14. Checklist de validação
 
-Modo visitante (atual):
+Modo visitante (sem conta):
 
-- [ ] OrganizAI abre direto, sem tela de login.
+- [ ] Depois de "Continuar sem conta", o OrganizAI abre direto, sem tela de login.
 - [ ] Tarefas persistem no `localStorage` após recarregar.
 - [ ] Criar, trocar, renomear e excluir listas funciona.
 - [ ] `npm test` passa.
@@ -542,7 +543,7 @@ Modo visitante (atual):
 - [ ] TreinAI gera um bloco, corrige, refaz as erradas e mantém as respostas ao recarregar.
 - [ ] "Entender no ExplicAI" e "Criar tarefas de revisão" funcionam.
 
-Modo autenticado (quando reativado):
+Modo autenticado:
 
 - [ ] Sem sessão, os módulos levam a `login.html`, com "Com conta" e "Sem conta".
 - [ ] "Continuar sem conta" volta ao módulo no modo visitante e não pergunta de novo.
