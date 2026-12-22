@@ -61,7 +61,8 @@
         var destino = parametros.get('next');
         var loginUrl = auth ? auth.loginUrl : new URL('login.html', window.organizaaiBaseUrl || (window.location.origin + '/')).href;
         var raiz = new URL('.', loginUrl).pathname;
-        var padrao = new URL('index.html', loginUrl).href;
+        // Sem destino pedido, segue para o ExplicAI, a entrada principal.
+        var padrao = new URL('ia/', loginUrl).href;
 
         if (!destino) {
             return padrao;

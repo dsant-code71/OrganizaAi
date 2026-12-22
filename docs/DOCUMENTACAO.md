@@ -11,7 +11,8 @@ O EstudAI é uma plataforma web de estudos, estática, com três módulos:
 Repositório, projeto no Supabase e chaves do `localStorage` mantêm os nomes antigos
 (`organizaai`, `estudai`); trocar as chaves apagaria os dados de quem já usa.
 
-A URL raiz (`/`) redireciona para o ExplicAI via `vercel.json`. O OrganizAI
+A URL raiz (`/`) abre a tela de login (`login.html`) via `vercel.json`; com o
+login desligado, ela segue direto para o ExplicAI. O OrganizAI
 continua em `/index.html`, com o alias `/organizai`, e o TreinAI fica em
 `/treinai`. No computador, a barra lateral alterna entre os módulos; no celular,
 a barra inferior tem Estudar, Treinar, Tarefas e, primeiro, Conversas (no
@@ -137,8 +138,11 @@ pessoa entra com Google.
 
 ### 4.1 Fluxo
 
-1. O usuário abre um módulo sem sessão e sem ter escolhido "sem conta".
-2. `acesso.js` manda para `login.html`, a tela única dos três módulos, que
+1. Quem abre o link da plataforma (`/`) sempre cai em `login.html`: com sessão,
+   segue direto para o ExplicAI; sem sessão, escolhe entre conta e visitante,
+   mesmo que já tenha escolhido "sem conta" antes. Quem abre um módulo direto
+   só vê a tela se estiver sem sessão e sem ter escolhido "sem conta".
+2. Nesse caso, `acesso.js` manda para `login.html`, a tela única dos três módulos, que
    oferece "Com conta" (Google) ou "Sem conta".
 3. O botão Google chama `supabase.auth.signInWithOAuth` com volta para
    `login.html?next=<página>`.
@@ -450,11 +454,12 @@ O servidor de desenvolvimento é um script Node sem dependências
 (`scripts/dev-server.js`) que lê o `vercel.json` como fonte da verdade e aplica
 as mesmas regras da Vercel:
 
-- `redirects`: `/` → `307 Location: /ia/`;
+- `redirects`: `/` → `307 Location: /login.html`;
 - `rewrites`: `/organizai` → `/index.html` e `/treinai` → `/treinai/index.html`;
 - `headers`: CSP e headers de segurança idênticos aos de produção.
 
-Abra `http://localhost:3000` — o redirecionamento leva ao ExplicAI. O OrganizAI
+Abra `http://localhost:3000` — o redirecionamento passa pela tela de login e,
+com o login desligado, chega ao ExplicAI. O OrganizAI
 fica disponível em `http://localhost:3000/organizai`. No modo visitante não é
 necessário configurar Redirect URLs. Para usar outra porta no modo autenticado,
 inclua a URL nas Redirect URLs do Supabase.

@@ -202,3 +202,21 @@ test('tela de login cabe no celular, com as duas opções empilhadas', async () 
   assert.deepEqual(t.erros, []);
   await t.fechar();
 });
+
+test('o link da plataforma abre a tela de login, mesmo para quem já escolheu "sem conta"', async () => {
+  const t = await abrir('/', { conta: { logado: false }, dados: { 'organizaai.acesso.v1': 'visitante' } });
+  const p = t.pagina;
+  await p.waitForURL(`${BASE}/login.html`);
+  await p.locator('#visitanteBtn').waitFor();
+  await p.click('#visitanteBtn');
+  await p.waitForURL(`${BASE}/ia/`);
+  await p.locator('#messageInput').waitFor();
+  await t.fechar();
+});
+
+test('com sessão, o link da plataforma passa pelo login e cai no ExplicAI', async () => {
+  const t = await abrir('/', { conta: true });
+  await t.pagina.waitForURL(`${BASE}/ia/`);
+  await t.pagina.locator('#userName', { hasText: USUARIO.email }).waitFor();
+  await t.fechar();
+});

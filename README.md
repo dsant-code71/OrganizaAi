@@ -9,7 +9,8 @@ Plataforma web de estudos, estática, com três módulos:
 O repositório, o projeto no Supabase e as chaves do `localStorage` mantêm os nomes
 antigos (`organizaai`, `estudai`): trocar as chaves apagaria os dados de quem já usa.
 
-A URL raiz (`/`) redireciona para o ExplicAI. O OrganizAI continua disponível em
+A URL raiz (`/`) abre a tela de login (`login.html`); com o login desligado, ela
+segue direto para o ExplicAI. O OrganizAI continua disponível em
 `/index.html` e no alias `/organizai`; o TreinAI fica em `/treinai`. A barra
 lateral (computador) e a barra inferior (celular) alternam entre os módulos.
 
@@ -209,7 +210,8 @@ npm run dev
 O comando inicia um servidor Node sem dependências em `http://localhost:3000`
 que lê o `vercel.json` e replica as regras de produção:
 
-- `/` responde `307` com `Location: /ia/` (ExplicAI é a entrada principal);
+- `/` responde `307` com `Location: /login.html` (a tela de login segue para o
+  ExplicAI, a entrada principal);
 - `/organizai` é reescrito para `/index.html`;
 - os headers de segurança do `vercel.json` também são aplicados.
 
