@@ -18,6 +18,12 @@ export function allowedOrigins(): string[] {
   return raw.split(",").map((origin) => origin.trim()).filter(Boolean);
 }
 
+// Com o login ligado, CHAT_GUEST_ENABLED=false faz a função recusar pedidos de visitante.
+// Sem a variável, visitantes continuam aceitos, como no modo atual.
+export function guestAllowed(): boolean {
+  return Deno.env.get("CHAT_GUEST_ENABLED")?.trim().toLowerCase() !== "false";
+}
+
 export const MAX_INPUT_CHARS = 4000;
 export const MAX_BODY_BYTES = 32 * 1024;
 export const MAX_HISTORY_MESSAGES = 20;

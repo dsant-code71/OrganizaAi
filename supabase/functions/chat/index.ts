@@ -2,6 +2,7 @@ import {
   allowedOrigins,
   CONTINUATION_MAX_MS,
   FETCH_TIMEOUT_MS,
+  guestAllowed,
   getProviderKey,
   MAX_BODY_BYTES,
   MAX_HISTORY_CHARS,
@@ -133,6 +134,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const isGuest = payload.guest === true;
+
+  if (isGuest && !guestAllowed()) {
+    return respond({ error: "Entre com sua conta para usar a IA.", motivo: "login-necessario" }, 401);
+  }
+
   const content = typeof payload.content === "string" ? payload.content.trim() : "";
   const isRetry = !isGuest && payload.retry === true;
   // TreinAI: devolve um bloco de questões em JSON, sem conversa nem histórico.

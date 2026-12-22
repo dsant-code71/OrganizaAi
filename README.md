@@ -155,7 +155,8 @@ Só é necessário quando `window.ORGANIZAAI_AUTH_ENABLED` voltar para `true`.
    - Redirect URLs:
      - `https://plataforma-estudai.vercel.app/**`
      - `http://localhost:3000/**`
-3. Aplique as migrations:
+3. Aplique as migrations. Em produção falta a `0005_task_lists.sql`: sem ela, o
+   OrganizAI logado funciona só com a lista "Minhas tarefas".
 
 ```bash
 npx supabase db push
@@ -167,6 +168,16 @@ npx supabase db push
 npx supabase functions deploy chat --project-ref zuucmcmaexwvxypsgfks --use-api
 npx supabase secrets set GROQ_API_KEY=... GEMINI_API_KEY=... --project-ref zuucmcmaexwvxypsgfks
 ```
+
+5. Para exigir login também na IA, recuse os pedidos de visitante na função:
+
+```bash
+npx supabase secrets set CHAT_GUEST_ENABLED=false --project-ref zuucmcmaexwvxypsgfks
+```
+
+   Sem essa variável, a função continua atendendo visitantes, mesmo com o login
+   ligado no site.
+6. Mude `window.ORGANIZAAI_AUTH_ENABLED` para `true` em `assets/js/app-config.js`.
 
 Sem o provider Google habilitado, o botão de entrada retorna erro de provider.
 No modo visitante, a autenticação não é chamada.
