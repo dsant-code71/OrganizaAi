@@ -241,7 +241,8 @@ async function initAuth() {
 
   supabase.auth.onAuthStateChange((event, session) => {
     state.session = session ?? null;
-    if (event === "TOKEN_REFRESHED") {
+    // A sessão inicial já foi aplicada acima; aplicar de novo carregaria tudo duas vezes.
+    if (event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") {
       return;
     }
     void applyAuthState();
