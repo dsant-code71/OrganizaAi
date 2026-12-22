@@ -3,13 +3,7 @@
 export const supabase = window.organizaaiClient;
 
 export const el = {
-  loginScreen: document.getElementById("loginScreen"),
   chatApp: document.getElementById("chatApp"),
-  googleBtn: document.getElementById("googleBtn"),
-  googleBtnLabel: document.getElementById("googleBtnLabel"),
-  loginMessage: document.getElementById("loginMessage"),
-  loginThemeSlot: document.getElementById("loginThemeSlot"),
-  loginAccentSlot: document.getElementById("loginAccentSlot"),
   sidebar: document.getElementById("sidebar"),
   sidebarToggle: document.getElementById("sidebarToggle"),
   navEstudar: document.getElementById("navEstudar"),
@@ -32,10 +26,13 @@ export const el = {
   userName: document.getElementById("userName"),
   userEmail: document.getElementById("userEmail"),
   logoutBtn: document.getElementById("logoutBtn"),
+  entrarLink: document.getElementById("entrarLink"),
 };
 
 export const state = {
   session: null,
+  // Motivo mostrado no login quando a sessão cai no meio do uso (ex.: "sessao").
+  motivoSaida: "",
   conversations: [],
   currentId: null,
   sending: false,

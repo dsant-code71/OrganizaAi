@@ -687,50 +687,6 @@
     fill: currentColor;
 }
 
-/* Entrada com Google (quando a autenticação está ligada) */
-
-.login-screen {
-    display: grid;
-    flex: 1;
-    place-items: center;
-    min-height: 100vh;
-    min-height: 100dvh;
-    padding: 24px;
-}
-
-.login-card {
-    width: 100%;
-    max-width: 400px;
-}
-
-.login-card h1 {
-    margin: 0 0 14px;
-    font-size: 2.75rem;
-    letter-spacing: -0.03em;
-    line-height: 1.06;
-}
-
-.login-card p {
-    margin: 0 0 24px;
-    color: var(--text-muted);
-}
-
-.login-card .login-message {
-    min-height: 26px;
-    margin: 12px 0;
-    color: var(--danger);
-}
-
-.login-preferencias {
-    display: flex;
-    margin-left: -10px;
-}
-
-.login-preferencias .accent-panel {
-    right: auto;
-    left: 0;
-}
-
 /* Toque */
 
 @media (hover: none), (pointer: coarse) {

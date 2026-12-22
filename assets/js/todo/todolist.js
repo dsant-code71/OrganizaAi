@@ -11,7 +11,8 @@ var tarefas = [];
 var statusTimer = null;
 var toastAtual = null;
 var toastTimer = null;
-var autenticacaoAtiva = window.ORGANIZAAI_AUTH_ENABLED === true;
+// Modo conta decidido por assets/js/core/acesso.js (login ligado e sessão salva).
+var autenticacaoAtiva = window.ORGANIZAAI_MODO_CONTA === true;
 var CHAVE_TAREFAS_VISITANTE = 'organizaai.tarefas.visitante.v1';
 
 function criarIcone(nome) {
