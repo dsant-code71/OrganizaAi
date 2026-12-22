@@ -88,17 +88,98 @@
         }
     }
 
-    async function signInWithGoogle(redirectTo) {
-        if (!client) {
-            throw new Error('Cliente Supabase não inicializado.');
+    // O Google devolve a confirmação (id_token) direto para login.html, no endereço do
+    // próprio site. Assim a tela do Google mostra "Prosseguir para" o domínio do EstudAI,
+    // e não o do Supabase. A sessão é criada depois com signInWithIdToken.
+    var CHAVE_LOGIN_GOOGLE = 'organizaai.loginGoogle.v1';
+
+    function hex(bytes) {
+        return Array.prototype.map.call(bytes, function (byte) {
+            return byte.toString(16).padStart(2, '0');
+        }).join('');
+    }
+
+    function aleatorio() {
+        var bytes = new Uint8Array(32);
+        window.crypto.getRandomValues(bytes);
+        return hex(bytes);
+    }
+
+    async function sha256(texto) {
+        var resumo = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+        return hex(new Uint8Array(resumo));
+    }
+
+    // destino: para onde ir depois de entrar (o "next" da tela de login).
+    async function signInWithGoogle(destino) {
+        var clientId = window.ORGANIZAAI_GOOGLE_CLIENT_ID;
+
+        if (!client || !clientId) {
+            throw new Error('Login com Google não configurado.');
         }
 
-        return client.auth.signInWithOAuth({
+        // O nonce vai resumido para o Google e inteiro para o Supabase, que confere os dois.
+        // O state confirma que a volta é deste pedido.
+        var nonce = aleatorio();
+        var estado = aleatorio();
+        window.sessionStorage.setItem(CHAVE_LOGIN_GOOGLE, JSON.stringify({
+            nonce: nonce,
+            estado: estado,
+            destino: destino || ''
+        }));
+
+        var url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+        url.searchParams.set('client_id', clientId);
+        url.searchParams.set('redirect_uri', loginUrl);
+        url.searchParams.set('response_type', 'id_token');
+        url.searchParams.set('scope', 'openid email profile');
+        url.searchParams.set('nonce', await sha256(nonce));
+        url.searchParams.set('state', estado);
+        url.searchParams.set('prompt', 'select_account');
+        window.location.assign(url.href);
+        return { error: null };
+    }
+
+    // Na volta do Google (#id_token=...&state=...), troca a confirmação pela sessão do Supabase.
+    // Devolve null quando a página não veio do Google; senão { erro, destino }.
+    async function concluirLoginGoogle() {
+        var hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        var token = hash.get('id_token');
+        var erroGoogle = hash.get('error');
+
+        if (!token && !erroGoogle) {
+            return null;
+        }
+
+        var pedido = null;
+
+        try {
+            pedido = JSON.parse(window.sessionStorage.getItem(CHAVE_LOGIN_GOOGLE) || 'null');
+        } catch (erro) {
+            pedido = null;
+        }
+
+        window.sessionStorage.removeItem(CHAVE_LOGIN_GOOGLE);
+        // Tira o token do endereço: ele não deve ficar no histórico nem ser copiado.
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+        var destino = pedido ? pedido.destino : '';
+
+        if (erroGoogle) {
+            return { erro: erroGoogle, destino: destino };
+        }
+
+        if (!pedido || pedido.estado !== hash.get('state')) {
+            return { erro: 'login-nao-confirmado', destino: destino };
+        }
+
+        var resposta = await client.auth.signInWithIdToken({
             provider: 'google',
-            options: {
-                redirectTo: redirectTo || loginUrl
-            }
+            token: token,
+            nonce: pedido.nonce
         });
+
+        return { erro: resposta.error ? resposta.error.message : '', destino: destino };
     }
 
     function criarIcone(nome) {
@@ -208,6 +289,7 @@
         getProfile: getProfile,
         signOut: signOut,
         signInWithGoogle: signInWithGoogle,
+        concluirLoginGoogle: concluirLoginGoogle,
         renderUserMenu: renderUserMenu
     };
 })();

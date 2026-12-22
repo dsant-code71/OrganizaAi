@@ -147,30 +147,34 @@ vercel.json                        Headers de segurança (CSP, nosniff, Referrer
 
 Só é necessário quando `window.ORGANIZAAI_AUTH_ENABLED` voltar para `true`.
 
-1. Ative o provider **Google** em Authentication → Providers.
-   - Authorized redirect URI:
-     `https://zuucmcmaexwvxypsgfks.supabase.co/auth/v1/callback`
-   - Informe Client ID e Client Secret.
-2. Configure Authentication → URL Configuration:
+1. No Google Cloud, o cliente OAuth "EstudAI (site)" precisa destes URIs de
+   redirecionamento autorizados (o Google devolve o login direto para o site, e
+   por isso mostra "Prosseguir para plataforma-estudai.vercel.app"):
+   - `https://plataforma-estudai.vercel.app/login.html`
+   - `http://localhost:3000/login.html` (para testar no computador)
+2. Ative o provider **Google** em Authentication → Providers, com o mesmo Client
+   ID (que também fica em `window.ORGANIZAAI_GOOGLE_CLIENT_ID`) e o Client Secret.
+   O Supabase confere se a confirmação do Google foi emitida para esse Client ID.
+3. Configure Authentication → URL Configuration:
    - Site URL de produção: `https://plataforma-estudai.vercel.app`
    - Redirect URLs:
      - `https://plataforma-estudai.vercel.app/**`
      - `http://localhost:3000/**`
-3. Aplique as migrations. Em produção falta a `0005_task_lists.sql`: sem ela, o
+4. Aplique as migrations. Em produção falta a `0005_task_lists.sql`: sem ela, o
    OrganizAI logado funciona só com a lista "Minhas tarefas".
 
 ```bash
 npx supabase db push
 ```
 
-4. Publique a função de chat e configure o secret:
+5. Publique a função de chat e configure o secret:
 
 ```bash
 npx supabase functions deploy chat --project-ref zuucmcmaexwvxypsgfks --use-api
 npx supabase secrets set GROQ_API_KEY=... GEMINI_API_KEY=... --project-ref zuucmcmaexwvxypsgfks
 ```
 
-5. Para exigir login também na IA, recuse os pedidos de visitante na função:
+6. Para exigir login também na IA, recuse os pedidos de visitante na função:
 
 ```bash
 npx supabase secrets set CHAT_GUEST_ENABLED=false --project-ref zuucmcmaexwvxypsgfks
@@ -180,7 +184,7 @@ npx supabase secrets set CHAT_GUEST_ENABLED=false --project-ref zuucmcmaexwvxyps
    ligado no site.
    Com o login opcional ("Continuar sem conta"), não use: quem segue sem conta
    ficaria sem IA.
-6. Mude `window.ORGANIZAAI_AUTH_ENABLED` para `true` em `assets/js/app-config.js`.
+7. Mude `window.ORGANIZAAI_AUTH_ENABLED` para `true` em `assets/js/app-config.js`.
    O login fica opcional: quem abre o site sem sessão vê `login.html` uma vez e
    escolhe entre entrar com Google ou continuar sem conta.
 
