@@ -181,8 +181,9 @@ test('marca-texto e módulo atual seguem a cor dos detalhes', async () => {
   await t.fechar();
 });
 
-test('raiz leva ao ExplicAI', async () => {
+test('raiz passa pela tela de login e, com o login desligado, segue para o ExplicAI', async () => {
   const t = await abrir('/');
+  await t.pagina.waitForURL(`${BASE}/ia/`);
   assert.equal(t.pagina.url(), `${BASE}/ia/`);
   await t.fechar();
 });
