@@ -8,6 +8,10 @@
   ],
   "rewrites": [
     {
+      "source": "/privacidade",
+      "destination": "/privacidade.html"
+    },
+    {
       "source": "/organizai",
       "destination": "/index.html"
     },
