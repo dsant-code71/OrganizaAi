@@ -248,3 +248,14 @@ test('com sessão, o link da plataforma passa pelo login e cai no ExplicAI', asy
   await t.pagina.locator('#userName', { hasText: USUARIO.email }).waitFor();
   await t.fechar();
 });
+
+test('política de privacidade abre sem sessão e sem escolha, a partir da tela de login', async () => {
+  const t = await abrir('/login.html', { conta: { logado: false } });
+  const p = t.pagina;
+  await p.getByRole('link', { name: 'Política de privacidade' }).click();
+  await p.getByRole('heading', { level: 1, name: 'Política de privacidade' }).waitFor();
+  await p.waitForTimeout(500);
+  assert.equal(new URL(p.url()).pathname, '/privacidade');
+  assert.deepEqual(t.erros, []);
+  await t.fechar();
+});

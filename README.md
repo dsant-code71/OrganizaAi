@@ -80,6 +80,7 @@ Navegador (index.html, login.html, ia/, treinai/)
 ```
 index.html                         OrganizAI — lista de tarefas
 login.html                         Entrada com Google
+privacidade.html                   Política de privacidade (/privacidade)
 assets/
   img/favicon.svg                  Ícone SVG
   img/favicon-32.png               Ícone PNG 32x32

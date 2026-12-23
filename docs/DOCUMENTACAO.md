@@ -171,6 +171,8 @@ pessoa entra com Google.
 ### 4.3 Arquivos
 
 - `assets/js/app-config.js`: flag de autenticação, URL/key do Supabase e base URL.
+- `privacidade.html` (`/privacidade`): política de privacidade, aberta a todos (sem
+  `acesso.js`). Atualize ao mudar os dados guardados, os provedores de IA ou o contato.
 - `login.html` e `assets/js/auth/login.js`: entrada Google e retorno do OAuth.
 - `assets/js/auth/auth.js`: sessão, perfil, conta e logout.
 - `assets/js/core/acesso.js`: decide entre conta, visitante ou tela de login.
